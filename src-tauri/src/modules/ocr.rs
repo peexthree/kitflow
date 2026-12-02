@@ -272,7 +272,7 @@ pub fn start_screen_ocr(app: &AppHandle, state: &AppState) -> Result<(), String>
     }
 
     // Physical position/size using Tauri PhysicalPosition/PhysicalSize
-    let overlay = WebviewWindowBuilder::new(
+    let mut overlay_builder = WebviewWindowBuilder::new(
         app,
         "ocr-overlay",
         WebviewUrl::App("index.html?mode=ocr-overlay".into()),
@@ -285,9 +285,16 @@ pub fn start_screen_ocr(app: &AppHandle, state: &AppState) -> Result<(), String>
     .resizable(false)
     .shadow(false)
     .position((mon_x as f64) / scale, (mon_y as f64) / scale)
-    .inner_size((img_w as f64) / scale, (img_h as f64) / scale)
-    .build()
-    .map_err(|e| format!("Не удалось открыть оверлей выделения области: {e}"))?;
+    .inner_size((img_w as f64) / scale, (img_h as f64) / scale);
+
+    if let Some(wv_dir) = crate::paths::portable_webview_data_dir() {
+        let _ = std::fs::create_dir_all(&wv_dir);
+        overlay_builder = overlay_builder.data_directory(wv_dir);
+    }
+
+    let overlay = overlay_builder
+        .build()
+        .map_err(|e| format!("Не удалось открыть оверлей выделения области: {e}"))?;
 
     exclude_window_from_capture(&overlay);
     let _ = overlay.set_focus();

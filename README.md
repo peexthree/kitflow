@@ -42,11 +42,14 @@ npm run build
 npx tauri dev
 ```
 
-Сборка NSIS-установщика:
+Сборка NSIS-установщика и Portable-версии:
 
 ```powershell
 npx tauri build --bundles nsis
+npm run build:portable
 ```
+
+В Portable-режиме (наличие файла `.portable` рядом с `KITflow.exe`) все настройки (`settings.json`), статистика (`stats.json`), кэш WebView2 (`webview_data/`) и скачиваемые движки (`runtime/`) хранятся полностью автономно в папке программы.
 
 Релизная сборка и публикация на GitHub Releases настроены в [`.github/workflows/release.yml`](.github/workflows/release.yml) по тегу `v*.*.*`.
 Сборка CI и зеркалирование внешних бинарников: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) и [`.github/workflows/mirror-deps.yml`](.github/workflows/mirror-deps.yml) для репозитория [peexthree/kitflow](https://github.com/peexthree/kitflow).

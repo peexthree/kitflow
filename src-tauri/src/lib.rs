@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::paths::cleanup_stale_temp;
+use crate::paths::{cleanup_stale_temp, portable_webview_data_dir};
 use crate::settings::{load_settings, save_settings_to_disk};
 use crate::state::{AppState, FilesFromContextMenuPayload};
 use crate::stats::load_stats;
@@ -141,10 +141,22 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
 
+            // Create main window from config, redirecting WebView2 data dir locally in Portable mode
+            let main_window = if let Some(win_cfg) = app.config().app.windows.first() {
+                let mut builder = tauri::WebviewWindowBuilder::from_config(&handle, win_cfg)?;
+                if let Some(wv_dir) = portable_webview_data_dir() {
+                    let _ = std::fs::create_dir_all(&wv_dir);
+                    builder = builder.data_directory(wv_dir);
+                }
+                builder.build()?
+            } else {
+                handle
+                    .get_webview_window("main")
+                    .ok_or_else(|| "Main window missing".to_string())?
+            };
+
             // Apply saved always-on-top setting
-            if let Some(main) = handle.get_webview_window("main") {
-                let _ = main.set_always_on_top(initial_settings.always_on_top);
-            }
+            let _ = main_window.set_always_on_top(initial_settings.always_on_top);
 
             // Register global shortcut (default Alt+Shift+T)
             if let Ok(shortcut) = initial_settings.hotkey.parse::<Shortcut>() {

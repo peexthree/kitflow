@@ -2,6 +2,13 @@
 
 Все заметные изменения проекта KITflow документируются в этом файле в формате [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/) и [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.1.1] — 2026-12-02
+
+### Улучшено
+- **Полноценная Portable-версия:** в Portable-режиме (маркер `.portable` рядом с `KITflow.exe`) все данные хранятся полностью автономно в папке программы — `settings.json`, `stats.json`, скачанные движки `runtime/` и кэш `webview_data/`, не оставляя следов в `%APPDATA%` и `%LOCALAPPDATA%`.
+- **Portable-автообновление:** обновляющий `.cmd`-скрипт сохраняет `settings.json`, `stats.json`, `runtime/` и `webview_data/` при замене бинарников.
+- **Скрипт локальной сборки Portable:** добавлен `scripts/build-portable.ps1` и команда `npm run build:portable` (сборка папки и `KITflow_x64-portable.zip`, а также режим `-Full` с предзагруженными движками).
+
 ## [0.1.0] — 2026-12-02
 
 ### Добавлено

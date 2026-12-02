@@ -111,7 +111,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   stats: DEFAULT_STATS,
   updateInfo: null,
   changelogText: '',
-  appVersion: '0.1.0',
+  appVersion: '0.1.1',
 
   ocrResult: null,
   ocrCapabilities: null,

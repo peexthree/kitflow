@@ -64,13 +64,8 @@ jobs:
           if (-not $nsisExe) { throw "NSIS installer not found" }
           Copy-Item $nsisExe.FullName "dist-release/KITflow_x64-setup.exe"
 
-          # Create Portable ZIP
-          $portableDir = "dist-release/portable_stage"
-          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
-          Copy-Item "src-tauri/target/release/KITflow.exe" "$portableDir/KITflow.exe"
-          Set-Content -Path "$portableDir/.portable" -Value "portable" -NoNewline
-          Compress-Archive -Path @("$portableDir/KITflow.exe", "$portableDir/.portable") -DestinationPath "dist-release/KITflow_x64-portable.zip" -Force
-          Remove-Item -Recurse -Force $portableDir
+          # Create Portable ZIP via shared script
+          ./scripts/build-portable.ps1 -SkipBuild
 
           # Generate latest.json metadata
           $repo = $env:GITHUB_REPOSITORY
@@ -104,5 +99,6 @@ jobs:
           body_path: release_notes.md
           files: |
             dist-release/KITflow_x64-setup.exe
+            dist-release/KITflow_x64-portable.exe
             dist-release/KITflow_x64-portable.zip
             dist-release/latest.json

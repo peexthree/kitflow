@@ -58,12 +58,9 @@ jobs:
           if (-not $nsis) { throw "NSIS setup not found" }
           Copy-Item $nsis.FullName "dist-ci/KITflow_x64-setup.exe"
 
-          $stage = "dist-ci/portable"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "src-tauri/target/release/KITflow.exe" "$stage/KITflow.exe"
-          Set-Content -Path "$stage/.portable" -Value "portable" -NoNewline
-          Compress-Archive -Path @("$stage/KITflow.exe", "$stage/.portable") -DestinationPath "dist-ci/KITflow_x64-portable.zip" -Force
-          Remove-Item -Recurse -Force $stage
+          ./scripts/build-portable.ps1 -SkipBuild
+          Copy-Item "dist-release/KITflow_x64-portable.exe" "dist-ci/KITflow_x64-portable.exe"
+          Copy-Item "dist-release/KITflow_x64-portable.zip" "dist-ci/KITflow_x64-portable.zip"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -71,4 +68,5 @@ jobs:
           name: kitflow-windows-x64
           path: |
             dist-ci/KITflow_x64-setup.exe
+            dist-ci/KITflow_x64-portable.exe
             dist-ci/KITflow_x64-portable.zip

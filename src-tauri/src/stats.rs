@@ -1,10 +1,18 @@
 use std::fs;
 use std::path::PathBuf;
 
-use crate::paths::roaming_app_data_root;
+use crate::paths::{exe_dir, is_dir_writable, is_portable_installation, roaming_app_data_root};
 use crate::state::{AppState, AppStats};
 
 pub fn stats_file_path() -> PathBuf {
+    if is_portable_installation() {
+        if let Some(dir) = exe_dir() {
+            let portable_stats = dir.join("stats.json");
+            if portable_stats.exists() || is_dir_writable(&dir) {
+                return portable_stats;
+            }
+        }
+    }
     roaming_app_data_root().join("stats.json")
 }
 

@@ -212,15 +212,32 @@ pub async fn download_and_install_update(download_url: &str, is_portable: bool) 
         }
     };
 
+    let current_exe_name = current_exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("KITflow.exe");
+    let copy_step = if current_exe_name.eq_ignore_ascii_case("KITflow.exe") {
+        format!(
+            "robocopy \"{src}\" \"{dst}\" /E /XF settings.json stats.json /XD runtime webview_data /NFL /NDL /NJH /NJS /NC /NS /NP >nul",
+            src = source_root.display(),
+            dst = target_dir.display(),
+        )
+    } else {
+        format!(
+            "copy /Y \"{src}\\KITflow.exe\" \"{exe}\" >nul",
+            src = source_root.display(),
+            exe = current_exe.display(),
+        )
+    };
+
     let cmd_path = temp_dir.join("apply_portable_update.cmd");
     let script = format!(
         "@echo off\r\n\
          ping 127.0.0.1 -n 3 >nul\r\n\
-         robocopy \"{src}\" \"{dst}\" /E /XF settings.json /NFL /NDL /NJH /NJS /NC /NS /NP >nul\r\n\
+         {copy_step}\r\n\
          start \"\" \"{exe}\"\r\n\
          rmdir /S /Q \"{tmp}\" >nul 2>&1\r\n",
-        src = source_root.display(),
-        dst = target_dir.display(),
+        copy_step = copy_step,
         exe = current_exe.display(),
         tmp = temp_dir.display()
     );

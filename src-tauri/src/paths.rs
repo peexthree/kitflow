@@ -26,8 +26,44 @@ pub fn roaming_app_data_root() -> PathBuf {
         .join("KITflow")
 }
 
+pub fn is_dir_writable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let probe = dir.join(format!(".kitflow_write_test_{}", std::process::id()));
+    match fs::File::create(&probe) {
+        Ok(f) => {
+            drop(f);
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 pub fn runtime_dir() -> PathBuf {
+    if is_portable_installation() {
+        if let Some(dir) = exe_dir() {
+            let portable_rt = dir.join("runtime");
+            if portable_rt.exists() || is_dir_writable(&dir) {
+                return portable_rt;
+            }
+        }
+    }
     local_app_data_root().join("runtime")
+}
+
+pub fn portable_webview_data_dir() -> Option<PathBuf> {
+    if !is_portable_installation() {
+        return None;
+    }
+    let dir = exe_dir()?;
+    let wv = dir.join("webview_data");
+    if wv.exists() || is_dir_writable(&dir) {
+        Some(wv)
+    } else {
+        None
+    }
 }
 
 pub fn temp_root_dir() -> PathBuf {
@@ -41,6 +77,13 @@ pub fn exe_dir() -> Option<PathBuf> {
 }
 
 pub fn is_portable_installation() -> bool {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(name) = exe.file_name().and_then(|s| s.to_str()) {
+            if name.to_ascii_lowercase().contains("portable") {
+                return true;
+            }
+        }
+    }
     let Some(dir) = exe_dir() else {
         return false;
     };
@@ -50,7 +93,7 @@ pub fn is_portable_installation() -> bool {
     if has_uninstall {
         return false;
     }
-    // Check if settings.json sits next to the executable or the directory is user-writable
+    // Check if settings.json or .portable sits next to the executable
     if dir.join("settings.json").exists() || dir.join(".portable").exists() {
         return true;
     }

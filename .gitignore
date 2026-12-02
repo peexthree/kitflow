@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-ssr/
+dist-release/
+dist-ci/
 *.local
 src-tauri/target/
 src-tauri/gen/
