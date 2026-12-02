@@ -55,4 +55,13 @@ describe('fileRouter Smart Routing', () => {
       'unsupported',
     );
   });
+
+  it('routes Office documents (docx/xlsx/pptx) to office_to_pdf and create_zip', () => {
+    const res = getAvailableActions([
+      createQueuedFile('report.docx'),
+      createQueuedFile('table.xlsx'),
+    ]);
+    expect(res.category).toBe('office');
+    expect(res.actions.map((a) => a.id)).toEqual(['office_to_pdf', 'create_zip']);
+  });
 });

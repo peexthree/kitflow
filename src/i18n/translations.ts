@@ -39,6 +39,7 @@ export interface Translations {
   videoStripMeta: string;
   videoMute: string;
   videoTrim: string;
+  officeToPdf: string;
   createZip: string;
   // Action options
   targetLimit: string;
@@ -140,7 +141,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     changelog: 'История изменений',
     support: 'Поддержать проект',
     dropHere: 'Перетащите файлы сюда',
-    dropHint: 'PDF, фото (HEIC, JPG, PNG, WebP) или видео',
+    dropHint: 'PDF, Word/Excel/PPT, фото или видео',
     pickFiles: 'Выбрать файлы',
     addMore: 'Добавить',
     clearList: 'Очистить',
@@ -169,6 +170,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     videoStripMeta: 'Очистить метаданные',
     videoMute: 'Удалить звук',
     videoTrim: 'Обрезать видео',
+    officeToPdf: 'Документ в PDF',
     createZip: 'Упаковать в ZIP',
     targetLimit: 'Целевой размер',
     customMb: 'Свой (МБ)',
@@ -264,7 +266,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     changelog: 'Changelog',
     support: 'Support project',
     dropHere: 'Drop files here',
-    dropHint: 'PDF, images (HEIC, JPG, PNG, WebP) or videos',
+    dropHint: 'PDF, Word/Excel/PPT, images or videos',
     pickFiles: 'Choose files',
     addMore: 'Add more',
     clearList: 'Clear',
@@ -293,6 +295,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     videoStripMeta: 'Strip metadata',
     videoMute: 'Remove audio',
     videoTrim: 'Trim video',
+    officeToPdf: 'Convert to PDF',
     createZip: 'Archive to ZIP',
     targetLimit: 'Target size',
     customMb: 'Custom (MB)',

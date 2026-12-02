@@ -296,6 +296,7 @@ pub fn run() {
             commands::run_convert_images,
             commands::run_strip_exif,
             commands::run_create_zip,
+            commands::run_office_to_pdf,
             commands::run_ocr_image,
             commands::start_screen_ocr,
             commands::rerun_last_screen_ocr,

@@ -617,7 +617,13 @@ pub async fn run_create_zip(
     let app_clone = app.clone();
     let cancel_clone = cancel.clone();
 
-    let zip_res = tokio::task::spawn_blocking(move || -> Result<(u64, Vec<(String, String)>, bool), String> {
+    struct ZipOutcome {
+        in_bytes: u64,
+        skipped: Vec<(String, String)>,
+        cancelled: bool,
+    }
+
+    let zip_res = tokio::task::spawn_blocking(move || -> Result<ZipOutcome, String> {
         let file = File::create(&out_clone).map_err(|e| format!("Не удалось создать ZIP: {e}"))?;
         let mut zip = zip::ZipWriter::new(file);
         let options = zip::write::SimpleFileOptions::default()
@@ -681,17 +687,29 @@ pub async fn run_create_zip(
         }
 
         if cancelled {
-            return Ok((0, skipped, true));
+            return Ok(ZipOutcome {
+                in_bytes: 0,
+                skipped,
+                cancelled: true,
+            });
         }
 
         zip.finish().map_err(|e| format!("Ошибка финализации ZIP: {e}"))?;
-        Ok((total_in, skipped, false))
+        Ok(ZipOutcome {
+            in_bytes: total_in,
+            skipped,
+            cancelled: false,
+        })
     })
     .await
     .map_err(|e| format!("Ошибка потока архивации: {e}"))?;
 
     match zip_res {
-        Ok((in_bytes, skipped, cancelled)) => {
+        Ok(ZipOutcome {
+            in_bytes,
+            skipped,
+            cancelled,
+        }) => {
             for (p, reason) in skipped {
                 tracker.record_skip(Path::new(&p), reason);
             }

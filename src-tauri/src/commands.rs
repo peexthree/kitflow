@@ -5,7 +5,7 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 use crate::downloader::{check_tools_map, download_dependency_tool};
-use crate::modules::{bg_remove, converter, ocr, pdf, video};
+use crate::modules::{bg_remove, converter, ocr, office, pdf, video};
 use crate::paths::{hidden_std_command, is_portable_installation};
 use crate::settings::save_settings_to_disk;
 use crate::state::{AppSettings, AppState, AppStats, JobResult};
@@ -189,6 +189,16 @@ pub async fn run_create_zip(
 ) -> Result<JobResult, String> {
     let dir = resolve_output_dir(&state, None);
     converter::run_create_zip(&app, &state, paths, dir).await
+}
+
+#[tauri::command]
+pub async fn run_office_to_pdf(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> Result<JobResult, String> {
+    let dir = resolve_output_dir(&state, None);
+    office::run_office_to_pdf(&app, &state, paths, dir).await
 }
 
 #[tauri::command]

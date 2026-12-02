@@ -80,7 +80,7 @@ fn materialize_page_attributes(doc: &Document, page_id: ObjectId) -> lopdf::Resu
     Ok(page)
 }
 
-fn image_to_single_page_pdf(img: &DynamicImage) -> Result<Document, String> {
+pub(crate) fn image_to_single_page_pdf(img: &DynamicImage) -> Result<Document, String> {
     let rgb = composite_onto_white(img);
     let (px_w, px_h) = rgb.dimensions();
 
@@ -147,7 +147,7 @@ fn image_to_single_page_pdf(img: &DynamicImage) -> Result<Document, String> {
     Ok(doc)
 }
 
-fn merge_documents_in_order(docs: Vec<Document>) -> Result<Document, String> {
+pub(crate) fn merge_documents_in_order(docs: Vec<Document>) -> Result<Document, String> {
     if docs.is_empty() {
         return Err("Нет документов для склейки".to_string());
     }

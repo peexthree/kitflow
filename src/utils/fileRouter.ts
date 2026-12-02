@@ -14,6 +14,21 @@ export const IMAGE_EXTENSIONS = new Set([
   'tiff',
 ]);
 export const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v']);
+export const OFFICE_EXTENSIONS = new Set([
+  'doc',
+  'docx',
+  'rtf',
+  'odt',
+  'txt',
+  'xls',
+  'xlsx',
+  'xlsm',
+  'ods',
+  'csv',
+  'ppt',
+  'pptx',
+  'odp',
+]);
 
 export type FileCategory =
   | 'empty'
@@ -21,6 +36,7 @@ export type FileCategory =
   | 'multi_pdf'
   | 'images'
   | 'videos'
+  | 'office'
   | 'mixed_pdf_images'
   | 'unsupported';
 
@@ -42,6 +58,7 @@ export type ActionId =
   | 'video_mute'
   | 'video_trim'
   | 'video_strip_metadata'
+  | 'office_to_pdf'
   | 'create_zip';
 
 export interface AvailableAction {
@@ -68,6 +85,7 @@ export function classifyExtension(ext: string): QueuedFile['kind'] {
   if (PDF_EXTENSIONS.has(lower)) return 'pdf';
   if (IMAGE_EXTENSIONS.has(lower)) return 'image';
   if (VIDEO_EXTENSIONS.has(lower)) return 'video';
+  if (OFFICE_EXTENSIONS.has(lower)) return 'office';
   return 'other';
 }
 
@@ -89,23 +107,27 @@ export function detectFileCategory(files: QueuedFile[]): FileCategory {
   let pdfCount = 0;
   let imageCount = 0;
   let videoCount = 0;
+  let officeCount = 0;
   let otherCount = 0;
 
   for (const f of files) {
     if (f.kind === 'pdf') pdfCount++;
     else if (f.kind === 'image') imageCount++;
     else if (f.kind === 'video') videoCount++;
+    else if (f.kind === 'office') officeCount++;
     else otherCount++;
   }
 
   if (otherCount > 0) return 'unsupported';
-  if (videoCount > 0 && (pdfCount > 0 || imageCount > 0)) return 'unsupported';
+  if (videoCount > 0 && (pdfCount > 0 || imageCount > 0 || officeCount > 0)) return 'unsupported';
+  if (officeCount > 0 && (pdfCount > 0 || imageCount > 0 || videoCount > 0)) return 'unsupported';
 
-  if (pdfCount === 1 && imageCount === 0 && videoCount === 0) return 'single_pdf';
-  if (pdfCount > 1 && imageCount === 0 && videoCount === 0) return 'multi_pdf';
-  if (imageCount > 0 && pdfCount === 0 && videoCount === 0) return 'images';
-  if (videoCount > 0 && pdfCount === 0 && imageCount === 0) return 'videos';
-  if (pdfCount > 0 && imageCount > 0 && videoCount === 0) return 'mixed_pdf_images';
+  if (pdfCount === 1 && imageCount === 0 && videoCount === 0 && officeCount === 0) return 'single_pdf';
+  if (pdfCount > 1 && imageCount === 0 && videoCount === 0 && officeCount === 0) return 'multi_pdf';
+  if (imageCount > 0 && pdfCount === 0 && videoCount === 0 && officeCount === 0) return 'images';
+  if (videoCount > 0 && pdfCount === 0 && imageCount === 0 && officeCount === 0) return 'videos';
+  if (officeCount > 0 && pdfCount === 0 && imageCount === 0 && videoCount === 0) return 'office';
+  if (pdfCount > 0 && imageCount > 0 && videoCount === 0 && officeCount === 0) return 'mixed_pdf_images';
 
   return 'unsupported';
 }
@@ -174,6 +196,15 @@ export function getAvailableActions(files: QueuedFile[]): {
       actions.push({ id: 'create_zip', requiredTools: [] });
       return { category, actions };
     }
+
+    case 'office':
+      return {
+        category,
+        actions: [
+          { id: 'office_to_pdf', requiredTools: [], primary: true },
+          { id: 'create_zip', requiredTools: [] },
+        ],
+      };
 
     case 'mixed_pdf_images':
       return {

@@ -1,6 +1,7 @@
 pub mod bg_remove;
 pub mod converter;
 pub mod ocr;
+pub mod office;
 pub mod pdf;
 pub mod video;
 

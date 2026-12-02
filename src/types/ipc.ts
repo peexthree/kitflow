@@ -91,6 +91,6 @@ export interface QueuedFile {
   path: string;
   name: string;
   ext: string;
-  kind: 'pdf' | 'image' | 'video' | 'other';
+  kind: 'pdf' | 'image' | 'video' | 'office' | 'other';
   sizeBytes?: number;
 }

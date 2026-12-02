@@ -14,6 +14,7 @@ import {
   TrashIcon,
   WinCloseIcon,
 } from './icons/KitIcons';
+import { FileTextIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -23,6 +24,7 @@ function FileKindIcon({ kind }: { kind: QueuedFile['kind'] }) {
   if (kind === 'pdf') return <FilePdfIcon size={16} className="shrink-0 text-rose-400" />;
   if (kind === 'image') return <FileImageIcon size={16} className="shrink-0 text-cyan-400" />;
   if (kind === 'video') return <FileVideoIcon size={16} className="shrink-0 text-indigo-400" />;
+  if (kind === 'office') return <FileTextIcon size={16} className="shrink-0 text-sky-400" />;
   return <FilePdfIcon size={16} className="shrink-0 text-zinc-400" />;
 }
 
@@ -107,6 +109,19 @@ export function Dropzone() {
               'avi',
               'webm',
               'm4v',
+              'doc',
+              'docx',
+              'rtf',
+              'odt',
+              'txt',
+              'xls',
+              'xlsx',
+              'xlsm',
+              'ods',
+              'csv',
+              'ppt',
+              'pptx',
+              'odp',
             ],
           },
           { name: 'All Files', extensions: ['*'] },

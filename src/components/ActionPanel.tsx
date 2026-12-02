@@ -15,7 +15,7 @@ import {
   WarningTriangleIcon,
   WatermarkShieldIcon,
 } from './icons/KitIcons';
-import { ArchiveIcon, VolumeXIcon, ScissorsIcon } from 'lucide-react';
+import { ArchiveIcon, FileTextIcon, VolumeXIcon, ScissorsIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -129,6 +129,11 @@ export function ActionPanel() {
           invoke<JobResult>('run_video_mute', { paths }),
         );
         break;
+      case 'office_to_pdf':
+        void runWithDependencies(requiredTools, () =>
+          invoke<JobResult>('run_office_to_pdf', { paths }),
+        );
+        break;
       case 'create_zip':
         void runWithDependencies(requiredTools, () =>
           invoke<JobResult>('run_create_zip', { paths }),
@@ -164,6 +169,7 @@ export function ActionPanel() {
       video_mute: { label: t.videoMute, icon: <VolumeXIcon size={16} /> },
       video_trim: { label: t.videoTrim, icon: <ScissorsIcon size={16} /> },
       video_strip_metadata: { label: t.videoStripMeta, icon: <StripExifIcon size={16} /> },
+      office_to_pdf: { label: t.officeToPdf, icon: <FileTextIcon size={16} /> },
       create_zip: { label: t.createZip, icon: <ArchiveIcon size={16} /> },
     };
     const meta = labelMap[actionId];
