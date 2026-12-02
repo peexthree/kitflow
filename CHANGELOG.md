@@ -2,6 +2,11 @@
 
 Все заметные изменения проекта KITflow документируются в этом файле в формате [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/) и [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.1.2] — 2026-12-02
+
+### Исправлено
+- **Запуск приложения (критично):** удалена неиспользуемая инициализация `tauri-plugin-updater`, вызывавшая аварийное завершение при старте (`Error deserializing 'plugins.updater'`). Обновления полностью работают через встроенный клиент GitHub Releases API (`updater.rs`).
+
 ## [0.1.1] — 2026-12-02
 
 ### Улучшено
