@@ -1,6 +1,6 @@
 [package]
 name = "kitflow"
-version = "0.1.4"
+version = "0.1.5"
 description = "KITflow — 100% local offline file processing dropzone for Windows"
 authors = ["KITflow Contributors"]
 license = "MIT"
