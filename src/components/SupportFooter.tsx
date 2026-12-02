@@ -1,4 +1,4 @@
-import { Heart, X } from 'lucide-react';
+import { SupportHeartIcon, WinCloseIcon } from './icons/KitIcons';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 
@@ -19,7 +19,7 @@ export function SupportFooter() {
   return (
     <footer className="mt-auto flex items-center justify-between gap-2 rounded-xl border border-pink-500/20 bg-pink-500/[0.06] px-2.5 py-2 text-[11px] text-zinc-300">
       <div className="flex min-w-0 items-center gap-1.5">
-        <Heart className="h-3.5 w-3.5 shrink-0 text-pink-400" />
+        <SupportHeartIcon size={14} className="shrink-0 text-pink-400" />
         <p className="leading-snug">
           {t.footerBanner(stats.files_processed, mbSaved)}{' '}
           <button
@@ -36,9 +36,9 @@ export function SupportFooter() {
         onClick={() => void dismiss()}
         title={t.hideForever}
         aria-label={t.hideForever}
-        className="shrink-0 rounded p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+        className="group shrink-0 rounded p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
       >
-        <X className="h-3.5 w-3.5" />
+        <WinCloseIcon size={13} />
       </button>
     </footer>
   );

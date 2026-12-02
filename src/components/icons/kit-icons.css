@@ -1,0 +1,371 @@
+/* KITflow Animated SVG Icons — Pure CSS GPU-friendly animations (WebView2 safe) */
+.kf-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+.kf-part {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- A. Brand & Header --- */
+/* 1. Logo Drop: wave flow & specular glint */
+.group:hover .kf-logo-wave,
+.kf-icon[data-active="true"] .kf-logo-wave {
+  transform: translateX(1.6px);
+}
+.group:hover .kf-logo-glint,
+.kf-icon[data-active="true"] .kf-logo-glint {
+  opacity: 0.95;
+  transform: translateY(-0.6px) scale(1.08);
+}
+
+/* 2. Pin: rotate -18deg & push down */
+.group:hover .kf-pin-body,
+.kf-icon[data-active="true"] .kf-pin-body {
+  transform: rotate(-18deg) translateY(1.2px);
+}
+.kf-icon[data-active="true"] .kf-pin-head {
+  fill-opacity: 0.42;
+}
+
+/* 3. Pin Off: subtle slash shift */
+.group:hover .kf-pin-slash,
+.kf-icon[data-active="true"] .kf-pin-slash {
+  transform: scale(1.06);
+}
+
+/* 4. Screen OCR: corners squeeze inward + scan laser sweep */
+.group:hover .kf-ocr-tl, .kf-icon[data-active="true"] .kf-ocr-tl { transform: translate(1px, 1px); }
+.group:hover .kf-ocr-tr, .kf-icon[data-active="true"] .kf-ocr-tr { transform: translate(-1px, 1px); }
+.group:hover .kf-ocr-bl, .kf-icon[data-active="true"] .kf-ocr-bl { transform: translate(1px, -1px); }
+.group:hover .kf-ocr-br, .kf-icon[data-active="true"] .kf-ocr-br { transform: translate(-1px, -1px); }
+.kf-ocr-beam { opacity: 0; }
+.group:hover .kf-ocr-beam,
+.kf-icon[data-active="true"] .kf-ocr-beam {
+  animation: kf-scan-sweep 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* 5. Changelog: lift & top line highlight */
+.group:hover .kf-changelog-body,
+.kf-icon[data-active="true"] .kf-changelog-body {
+  transform: translateY(-1px);
+}
+.group:hover .kf-changelog-top,
+.kf-icon[data-active="true"] .kf-changelog-top {
+  stroke: #22D3EE;
+  transform: scaleX(1.08);
+}
+
+/* 6. Settings: gear rotates 60deg */
+.group:hover .kf-gear,
+.kf-icon[data-active="true"] .kf-gear {
+  transform: rotate(60deg);
+}
+
+/* 7. Support Heart: double heartbeat */
+.group:hover .kf-heart,
+.kf-icon[data-active="true"] .kf-heart {
+  animation: kf-heartbeat 760ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 8. Win Minimize: compress width */
+.group:hover .kf-min-bar,
+.kf-icon[data-active="true"] .kf-min-bar {
+  transform: scaleX(0.82);
+}
+
+/* 9. Win Close: rotate 90deg */
+.group:hover .kf-close-x,
+.kf-icon[data-active="true"] .kf-close-x {
+  transform: rotate(90deg);
+}
+
+/* --- B. Dropzone & File Queue --- */
+/* 10. Dropzone Hero (48x48): idle levitate + drag hover open & flash */
+.kf-drop-float {
+  animation: kf-float-idle 2.4s ease-in-out infinite;
+}
+.kf-drop-orbit {
+  animation: kf-orbit-spin 18s linear infinite;
+}
+.group:hover .kf-drop-arrow,
+.kf-icon[data-drag-hover="true"] .kf-drop-arrow,
+.kf-icon[data-active="true"] .kf-drop-arrow {
+  transform: translateY(3.5px);
+}
+.group:hover .kf-drop-shell,
+.kf-icon[data-drag-hover="true"] .kf-drop-shell,
+.kf-icon[data-active="true"] .kf-drop-shell {
+  transform: scale(1.07);
+}
+.group:hover .kf-drop-glow,
+.kf-icon[data-drag-hover="true"] .kf-drop-glow,
+.kf-icon[data-active="true"] .kf-drop-glow {
+  fill-opacity: 0.34;
+  transform: scale(1.12);
+}
+
+/* 11. Folder Open: front flap skews open */
+.group:hover .kf-folder-flap,
+.kf-icon[data-active="true"] .kf-folder-flap {
+  transform: skewX(-10deg) translateY(0.8px) scaleY(0.92);
+}
+
+/* 12. Plus: rotate 90deg */
+.group:hover .kf-plus,
+.kf-icon[data-active="true"] .kf-plus {
+  transform: rotate(90deg);
+}
+
+/* 13. Trash: lid lifts 14deg */
+.kf-trash-lid {
+  transform-origin: 18px 6px;
+}
+.group:hover .kf-trash-lid,
+.kf-icon[data-active="true"] .kf-trash-lid {
+  transform: rotate(14deg) translateY(-1px);
+}
+
+/* 14. Grip Handle: stretch vertically */
+.group:hover .kf-grip-top, .kf-icon[data-active="true"] .kf-grip-top { transform: translateY(-1.2px); }
+.group:hover .kf-grip-bot, .kf-icon[data-active="true"] .kf-grip-bot { transform: translateY(1.2px); }
+
+/* 15 & 16. Arrow Up / Down */
+.group:hover .kf-arrow-up, .kf-icon[data-active="true"] .kf-arrow-up { transform: translateY(-1.6px); }
+.group:hover .kf-arrow-down, .kf-icon[data-active="true"] .kf-arrow-down { transform: translateY(1.6px); }
+
+/* 17. File PDF: subtle pop */
+.group:hover .kf-file-badge, .kf-icon[data-active="true"] .kf-file-badge { transform: scaleX(1.08); }
+
+/* 18. File Image: sun hops */
+.group:hover .kf-img-sun, .kf-icon[data-active="true"] .kf-img-sun { transform: translateY(-1.4px) scale(1.12); }
+
+/* 19. File Video: play triangle nudges right */
+.group:hover .kf-vid-play, .kf-icon[data-active="true"] .kf-vid-play { transform: translateX(1.3px); }
+
+/* --- C. 5 Processing Modules --- */
+/* 20. Compress: arrows squeeze & core shrinks */
+.group:hover .kf-comp-top, .kf-icon[data-active="true"] .kf-comp-top { transform: translateY(1.8px); }
+.group:hover .kf-comp-bot, .kf-icon[data-active="true"] .kf-comp-bot { transform: translateY(-1.8px); }
+.group:hover .kf-comp-core, .kf-icon[data-active="true"] .kf-comp-core { transform: scaleY(0.75) scaleX(1.06); }
+
+/* 21. Watermark Shield: diagonal sheen stroke-dashoffset */
+.kf-wm-sheen {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 0;
+}
+.group:hover .kf-wm-sheen,
+.kf-icon[data-active="true"] .kf-wm-sheen {
+  animation: kf-sheen-draw 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 22. PDF Split: scissor blades snip +-12deg */
+.kf-blade-top { transform-origin: 10px 12px; }
+.kf-blade-bot { transform-origin: 10px 12px; }
+.group:hover .kf-blade-top, .kf-icon[data-active="true"] .kf-blade-top { transform: rotate(12deg); }
+.group:hover .kf-blade-bot, .kf-icon[data-active="true"] .kf-blade-bot { transform: rotate(-12deg); }
+
+/* 23. PDF Merge: lower layers pull into top stack */
+.group:hover .kf-merge-mid, .kf-icon[data-active="true"] .kf-merge-mid { transform: translateY(-1.6px); }
+.group:hover .kf-merge-bot, .kf-icon[data-active="true"] .kf-merge-bot { transform: translateY(-3px); }
+
+/* 24. AI BG Remove: sparkles pulse & rotate sequentially */
+.group:hover .kf-spark-1,
+.kf-icon[data-active="true"] .kf-spark-1,
+.kf-icon[data-loading="true"] .kf-spark-1 {
+  animation: kf-sparkle-pop 900ms ease-in-out infinite;
+}
+.group:hover .kf-spark-2,
+.kf-icon[data-active="true"] .kf-spark-2,
+.kf-icon[data-loading="true"] .kf-spark-2 {
+  animation: kf-sparkle-pop 900ms ease-in-out 260ms infinite;
+}
+
+/* 25. AI BG White: card aligns upright */
+.kf-white-card { transform: rotate(-5deg); }
+.group:hover .kf-white-card,
+.kf-icon[data-active="true"] .kf-white-card {
+  transform: rotate(0deg) scale(1.03);
+}
+
+/* 26. Convert: rotate 180deg on hover, continuous spin on loading */
+.group:hover .kf-convert-ring {
+  transform: rotate(180deg);
+}
+.kf-icon[data-loading="true"] .kf-convert-ring,
+.kf-icon[data-active="true"] .kf-convert-ring {
+  animation: kf-spin-smooth 1.4s linear infinite;
+}
+
+/* 27. Images to PDF: arrow packs outward */
+.group:hover .kf-pack-arrow, .kf-icon[data-active="true"] .kf-pack-arrow {
+  transform: translate(1.4px, -1.4px);
+}
+
+/* 28. Strip EXIF: eraser wipes & tags vanish */
+.group:hover .kf-eraser, .kf-icon[data-active="true"] .kf-eraser {
+  animation: kf-wipe 460ms ease-in-out;
+}
+.group:hover .kf-exif-dots, .kf-icon[data-active="true"] .kf-exif-dots {
+  opacity: 0.15;
+  transform: translateX(-2px);
+}
+
+/* 29. Video MP4: clapperboard snaps */
+.kf-clapper-top { transform-origin: 4px 9px; }
+.group:hover .kf-clapper-top, .kf-icon[data-active="true"] .kf-clapper-top {
+  animation: kf-clap 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 30. Audio MP3: 3 equalizer bars animate out of phase */
+.kf-eq-1, .kf-eq-2, .kf-eq-3 { transform-origin: center bottom; }
+.group:hover .kf-eq-1, .kf-icon[data-active="true"] .kf-eq-1 { animation: kf-eq-bounce 620ms ease-in-out infinite; }
+.group:hover .kf-eq-2, .kf-icon[data-active="true"] .kf-eq-2 { animation: kf-eq-bounce 620ms ease-in-out 180ms infinite; }
+.group:hover .kf-eq-3, .kf-icon[data-active="true"] .kf-eq-3 { animation: kf-eq-bounce 620ms ease-in-out 340ms infinite; }
+
+/* 31. Video GIF: inner frame slides */
+.group:hover .kf-gif-frame, .kf-icon[data-active="true"] .kf-gif-frame {
+  transform: translateX(1.6px);
+}
+
+/* --- D. Statuses, Downloads, Clipboard & Modals --- */
+/* 32. Download Cloud: arrow loops downward */
+.group:hover .kf-cloud-arrow,
+.kf-icon[data-active="true"] .kf-cloud-arrow,
+.kf-icon[data-loading="true"] .kf-cloud-arrow {
+  animation: kf-download-loop 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* 33. Update Arrow: bounces down */
+.group:hover .kf-upd-arrow, .kf-icon[data-active="true"] .kf-upd-arrow {
+  transform: translateY(1.8px);
+}
+
+/* 34 & 40. Check / Success: stroke-dashoffset draw */
+.kf-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+}
+.group:hover .kf-check-path,
+.kf-icon[data-active="true"] .kf-check-path {
+  animation: kf-draw-check 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 35. Status Error: micro-shake */
+.group:hover .kf-error-shake,
+.kf-icon[data-active="true"] .kf-error-shake {
+  animation: kf-shake 360ms ease-in-out;
+}
+
+/* 36, 37, 42. Warnings & SmartScreen: gentle exclamation pulse */
+.group:hover .kf-warn-mark,
+.kf-icon[data-active="true"] .kf-warn-mark {
+  animation: kf-pulse-mark 900ms ease-in-out infinite;
+}
+
+/* 38. Clipboard Files: sheet slides in */
+.group:hover .kf-clip-sheet, .kf-icon[data-active="true"] .kf-clip-sheet {
+  transform: translateY(1.5px) scale(0.96);
+}
+
+/* 39. Copy: top square nudges */
+.group:hover .kf-copy-front, .kf-icon[data-active="true"] .kf-copy-front {
+  transform: translate(1.2px, -1.2px);
+}
+
+/* 41. External Link: arrow moves 1.5px top-right */
+.group:hover .kf-ext-arrow, .kf-icon[data-active="true"] .kf-ext-arrow {
+  transform: translate(1.5px, -1.5px);
+}
+
+/* --- Keyframes --- */
+@keyframes kf-scan-sweep {
+  0% { transform: translateY(-5px); opacity: 0; }
+  25% { opacity: 0.95; }
+  75% { opacity: 0.95; }
+  100% { transform: translateY(5px); opacity: 0; }
+}
+@keyframes kf-heartbeat {
+  0% { transform: scale(1); }
+  22% { transform: scale(1.18); }
+  45% { transform: scale(1); }
+  68% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes kf-float-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.4px); }
+}
+@keyframes kf-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes kf-sheen-draw {
+  0% { stroke-dashoffset: 18; opacity: 0.3; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes kf-sparkle-pop {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+  50% { transform: scale(1.28) rotate(35deg); opacity: 1; }
+}
+@keyframes kf-spin-smooth {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes kf-wipe {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-2.2px) rotate(-6deg); }
+  70% { transform: translateX(1.6px) rotate(4deg); }
+  100% { transform: translateX(0); }
+}
+@keyframes kf-clap {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(-16deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes kf-eq-bounce {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.45); }
+}
+@keyframes kf-download-loop {
+  0% { transform: translateY(-2px); opacity: 0.25; }
+  50% { transform: translateY(1.6px); opacity: 1; }
+  100% { transform: translateY(3px); opacity: 0.2; }
+}
+@keyframes kf-draw-check {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes kf-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1.8px); }
+  55% { transform: translateX(1.8px); }
+  80% { transform: translateX(-1px); }
+}
+@keyframes kf-pulse-mark {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.92); }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .kf-part, .kf-drop-float, .kf-drop-orbit, .kf-ocr-beam,
+  .kf-heart, .kf-spark-1, .kf-spark-2, .kf-convert-ring,
+  .kf-cloud-arrow, .kf-eq-1, .kf-eq-2, .kf-eq-3,
+  .kf-check-path, .kf-error-shake, .kf-warn-mark, .kf-eraser, .kf-clapper-top {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.kf-reduce-motion * {
+  animation: none !important;
+  transition: none !important;
+}

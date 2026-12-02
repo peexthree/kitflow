@@ -1,19 +1,20 @@
 import { invoke } from '@tauri-apps/api/core';
 import {
-  AlertTriangle,
-  Eraser,
-  FileOutput,
-  Film,
-  ImageDown,
-  Layers,
-  Minimize2,
-  Music,
-  RefreshCw,
-  ScanText,
-  Scissors,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+  AiBgRemoveIcon,
+  AiBgWhiteIcon,
+  AudioMp3Icon,
+  CompressIcon,
+  ConvertIcon,
+  ImagesToPdfIcon,
+  PdfMergeIcon,
+  PdfSplitIcon,
+  ScreenOcrIcon,
+  StripExifIcon,
+  VideoGifIcon,
+  VideoMp4Icon,
+  WarningTriangleIcon,
+  WatermarkShieldIcon,
+} from './icons/KitIcons';
 import { useMemo, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -53,7 +54,7 @@ export function ActionPanel() {
   if (category === 'unsupported') {
     return (
       <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <WarningTriangleIcon size={16} className="mt-0.5 shrink-0 text-amber-400" />
         <p>{t.unsupportedMix}</p>
       </div>
     );
@@ -119,21 +120,21 @@ export function ActionPanel() {
 
   const renderActionButton = (actionId: string, requiredTools: ('ffmpeg' | 'ghostscript' | 'onnx_bg')[], primary?: boolean) => {
     const labelMap: Record<string, { label: string; icon: React.ReactNode }> = {
-      pdf_compress: { label: t.pdfCompress, icon: <Minimize2 className="h-4 w-4" /> },
-      pdf_watermark: { label: t.pdfWatermark, icon: <ShieldCheck className="h-4 w-4" /> },
-      pdf_split: { label: t.pdfSplit, icon: <Scissors className="h-4 w-4" /> },
-      pdf_merge: { label: t.pdfMerge, icon: <Layers className="h-4 w-4" /> },
-      bg_remove_png: { label: t.bgRemovePng, icon: <Sparkles className="h-4 w-4" /> },
-      bg_remove_white: { label: t.bgRemoveWhite, icon: <ImageDown className="h-4 w-4" /> },
-      convert_images: { label: t.convertImages, icon: <RefreshCw className="h-4 w-4" /> },
-      images_to_pdf: { label: t.imagesToPdf, icon: <FileOutput className="h-4 w-4" /> },
-      strip_exif: { label: t.stripExif, icon: <Eraser className="h-4 w-4" /> },
-      ocr_image: { label: t.ocrImage, icon: <ScanText className="h-4 w-4" /> },
-      video_compress: { label: t.videoCompress, icon: <Minimize2 className="h-4 w-4" /> },
-      video_to_mp4: { label: t.videoToMp4, icon: <Film className="h-4 w-4" /> },
-      video_to_mp3: { label: t.videoToMp3, icon: <Music className="h-4 w-4" /> },
-      video_to_gif: { label: t.videoToGif, icon: <ImageDown className="h-4 w-4" /> },
-      video_strip_metadata: { label: t.videoStripMeta, icon: <Eraser className="h-4 w-4" /> },
+      pdf_compress: { label: t.pdfCompress, icon: <CompressIcon size={16} /> },
+      pdf_watermark: { label: t.pdfWatermark, icon: <WatermarkShieldIcon size={16} /> },
+      pdf_split: { label: t.pdfSplit, icon: <PdfSplitIcon size={16} /> },
+      pdf_merge: { label: t.pdfMerge, icon: <PdfMergeIcon size={16} /> },
+      bg_remove_png: { label: t.bgRemovePng, icon: <AiBgRemoveIcon size={16} /> },
+      bg_remove_white: { label: t.bgRemoveWhite, icon: <AiBgWhiteIcon size={16} /> },
+      convert_images: { label: t.convertImages, icon: <ConvertIcon size={16} /> },
+      images_to_pdf: { label: t.imagesToPdf, icon: <ImagesToPdfIcon size={16} /> },
+      strip_exif: { label: t.stripExif, icon: <StripExifIcon size={16} /> },
+      ocr_image: { label: t.ocrImage, icon: <ScreenOcrIcon size={16} /> },
+      video_compress: { label: t.videoCompress, icon: <CompressIcon size={16} /> },
+      video_to_mp4: { label: t.videoToMp4, icon: <VideoMp4Icon size={16} /> },
+      video_to_mp3: { label: t.videoToMp3, icon: <AudioMp3Icon size={16} /> },
+      video_to_gif: { label: t.videoToGif, icon: <VideoGifIcon size={16} /> },
+      video_strip_metadata: { label: t.videoStripMeta, icon: <StripExifIcon size={16} /> },
     };
     const meta = labelMap[actionId];
     if (!meta) return null;
@@ -145,7 +146,7 @@ export function ActionPanel() {
         key={actionId}
         type="button"
         onClick={() => handleActionClick(actionId, requiredTools)}
-        className={`flex items-center justify-start gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition active:scale-[0.98] ${
+        className={`group flex items-center justify-start gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition active:scale-[0.98] ${
           isExpanded
             ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/60'
             : primary

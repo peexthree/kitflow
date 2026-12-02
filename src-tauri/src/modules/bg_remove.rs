@@ -19,6 +19,7 @@ use crate::paths::unique_output_path;
 use crate::state::{AppState, JobResult};
 
 static ORT_ENV: OnceLock<Mutex<Option<(Environment, bool)>>> = OnceLock::new();
+static ISNET_SESSION: OnceLock<Mutex<Option<(Session, bool)>>> = OnceLock::new();
 
 fn get_or_init_env(use_directml: bool) -> Result<Environment, String> {
     let lock = ORT_ENV.get_or_init(|| Mutex::new(None));
@@ -247,19 +248,52 @@ pub async fn run_bg_remove(
     white_bg: bool,
     custom_output_dir: Option<String>,
 ) -> Result<JobResult, String> {
+    let cancel = state.start_new_job_token();
     let use_directml = state
         .settings
         .lock()
         .map(|s| s.use_direct_ml)
         .unwrap_or(true);
 
-    let mut session = tokio::task::spawn_blocking(move || create_isnet_session(use_directml))
-        .await
-        .map_err(|e| format!("Ошибка запуска потока ONNX: {e}"))??;
-
-    let cancel = state.start_new_job_token();
     let total = paths.len();
     let mut tracker = BatchTracker::new(total);
+
+    if let Some(first) = paths.first() {
+        emit_job_progress(app, 0, total, &file_name_of(Path::new(first)), Some("loading_model"));
+    }
+
+    let mut session = match tokio::task::spawn_blocking(move || {
+        let lock = ISNET_SESSION.get_or_init(|| Mutex::new(None));
+        if let Ok(mut guard) = lock.lock() {
+            if let Some((sess, prev_dml)) = guard.take() {
+                if prev_dml == use_directml {
+                    return Ok(sess);
+                }
+            }
+        }
+        create_isnet_session(use_directml)
+    })
+    .await
+    {
+        Ok(Ok(s)) => s,
+        Ok(Err(e)) => {
+            state.clear_job_token();
+            return Err(e);
+        }
+        Err(e) => {
+            state.clear_job_token();
+            return Err(format!("Ошибка запуска потока ONNX: {e}"));
+        }
+    };
+
+    if cancel.is_cancelled() {
+        if let Ok(mut guard) = ISNET_SESSION.get_or_init(|| Mutex::new(None)).lock() {
+            *guard = Some((session, use_directml));
+        }
+        tracker.cancelled = true;
+        state.clear_job_token();
+        return Ok(tracker.finish(state));
+    }
 
     for (idx, raw) in paths.iter().enumerate() {
         if cancel.is_cancelled() {

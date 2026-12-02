@@ -1,6 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { Check, Copy, ExternalLink, Heart, ShieldAlert, X } from 'lucide-react';
+import {
+  CheckIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  SmartScreenShieldIcon,
+  SupportHeartIcon,
+  WinCloseIcon,
+} from './icons/KitIcons';
 import { useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -62,7 +69,7 @@ export function SupportModal() {
       <div className="space-y-3.5 p-4 text-xs">
         <div className="flex items-center justify-between">
           <h1 id="support-title" className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-            <Heart className="h-4 w-4 text-pink-400" />
+            <SupportHeartIcon size={16} className="text-pink-400" />
             {t.supportTitle}
           </h1>
           <button
@@ -70,15 +77,15 @@ export function SupportModal() {
             autoFocus
             onClick={() => dialogRef.current?.close()}
             aria-label={t.close}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+            className="group rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
           >
-            <X className="h-4 w-4" />
+            <WinCloseIcon size={15} />
           </button>
         </div>
 
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
           <p className="flex items-center gap-1.5 font-semibold text-amber-200">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
+            <SmartScreenShieldIcon size={16} className="shrink-0 text-amber-400" />
             {t.supportGoalTitle}
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-zinc-300">{t.supportGoalDesc}</p>
@@ -92,10 +99,10 @@ export function SupportModal() {
                 key={item.label}
                 type="button"
                 onClick={() => void invoke('open_external_target', { target: item.url })}
-                className="inline-flex items-center justify-center gap-1 rounded-lg bg-white/8 px-2 py-2 text-[11px] font-semibold text-zinc-100 hover:bg-white/14"
+                className="group inline-flex items-center justify-center gap-1 rounded-lg bg-white/8 px-2 py-2 text-[11px] font-semibold text-zinc-100 hover:bg-white/14"
               >
                 <span className="truncate">{item.label}</span>
-                <ExternalLink className="h-3 w-3 shrink-0 text-zinc-400" />
+                <ExternalLinkIcon size={12} className="shrink-0 text-zinc-400" />
               </button>
             ))}
           </div>
@@ -109,10 +116,10 @@ export function SupportModal() {
                 key={item.label}
                 type="button"
                 onClick={() => void invoke('open_external_target', { target: item.url })}
-                className="inline-flex items-center justify-center gap-1 rounded-lg bg-white/8 px-2 py-2 text-[11px] font-semibold text-zinc-100 hover:bg-white/14"
+                className="group inline-flex items-center justify-center gap-1 rounded-lg bg-white/8 px-2 py-2 text-[11px] font-semibold text-zinc-100 hover:bg-white/14"
               >
                 <span>{item.label}</span>
-                <ExternalLink className="h-3 w-3 shrink-0 text-zinc-400" />
+                <ExternalLinkIcon size={12} className="shrink-0 text-zinc-400" />
               </button>
             ))}
           </div>
@@ -132,16 +139,16 @@ export function SupportModal() {
               <button
                 type="button"
                 onClick={() => void handleCopy(c.label, c.address)}
-                className="inline-flex shrink-0 items-center gap-1 rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-zinc-100 hover:bg-white/15"
+                className="group inline-flex shrink-0 items-center gap-1 rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-zinc-100 hover:bg-white/15"
               >
                 {copiedKey === c.label ? (
                   <>
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <CheckIcon size={12} active className="text-emerald-400" />
                     {t.copied}
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3 w-3" />
+                    <CopyIcon size={12} />
                     {t.copyAddress}
                   </>
                 )}

@@ -2,16 +2,16 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
-  Droplets,
-  Heart,
-  Minus,
-  Pin,
-  PinOff,
-  ScanText,
-  ScrollText,
-  Settings,
-  X,
-} from 'lucide-react';
+  ChangelogIcon,
+  LogoDropIcon,
+  PinIcon,
+  PinOffIcon,
+  ScreenOcrIcon,
+  SettingsIcon,
+  SupportHeartIcon,
+  WinCloseIcon,
+  WinMinimizeIcon,
+} from './components/icons/KitIcons';
 import { useEffect } from 'react';
 import { ActionPanel } from './components/ActionPanel';
 import { ChangelogModal } from './components/ChangelogModal';
@@ -106,9 +106,9 @@ function MainDropzoneApp() {
         data-tauri-drag-region
         className="ui-chrome flex h-9 shrink-0 items-center justify-between border-b border-white/8 bg-[#151820] px-2.5"
       >
-        <div data-tauri-drag-region className="flex items-center gap-1.5">
-          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950">
-            <Droplets className="h-3.5 w-3.5" />
+        <div data-tauri-drag-region className="group flex items-center gap-1.5">
+          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-white/[0.06] ring-1 ring-white/10">
+            <LogoDropIcon size={15} />
           </div>
           <span data-tauri-drag-region className="text-xs font-bold tracking-tight text-zinc-100">
             {t.appName}
@@ -125,16 +125,16 @@ function MainDropzoneApp() {
             title={settings.alwaysOnTop ? t.unpinWindow : t.pinWindow}
             aria-label={settings.alwaysOnTop ? t.unpinWindow : t.pinWindow}
             aria-pressed={settings.alwaysOnTop}
-            className={`rounded-md p-1.5 transition ${
+            className={`group rounded-md p-1.5 transition ${
               settings.alwaysOnTop
                 ? 'bg-cyan-500/20 text-cyan-300'
                 : 'text-zinc-400 hover:bg-white/10 hover:text-zinc-100'
             }`}
           >
             {settings.alwaysOnTop ? (
-              <Pin className="h-3.5 w-3.5" />
+              <PinIcon size={14} active />
             ) : (
-              <PinOff className="h-3.5 w-3.5" />
+              <PinOffIcon size={14} />
             )}
           </button>
 
@@ -143,9 +143,9 @@ function MainDropzoneApp() {
             onClick={() => void invoke('start_screen_ocr')}
             title={`${t.screenOcr} (${settings.hotkey})`}
             aria-label={t.screenOcr}
-            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-cyan-300"
+            className="group rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-cyan-300"
           >
-            <ScanText className="h-3.5 w-3.5" />
+            <ScreenOcrIcon size={14} />
           </button>
 
           <button
@@ -153,9 +153,9 @@ function MainDropzoneApp() {
             onClick={() => void loadChangelog()}
             title={t.changelog}
             aria-label={t.changelog}
-            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+            className="group rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
           >
-            <ScrollText className="h-3.5 w-3.5" />
+            <ChangelogIcon size={14} />
           </button>
 
           <button
@@ -163,9 +163,9 @@ function MainDropzoneApp() {
             onClick={() => setActiveModal('settings')}
             title={t.settings}
             aria-label={t.settings}
-            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+            className="group rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
           >
-            <Settings className="h-3.5 w-3.5" />
+            <SettingsIcon size={14} />
           </button>
 
           <button
@@ -173,9 +173,9 @@ function MainDropzoneApp() {
             onClick={() => setActiveModal('support')}
             title={t.support}
             aria-label={t.support}
-            className="rounded-md p-1.5 text-pink-400/90 transition hover:bg-pink-500/15 hover:text-pink-300"
+            className="group rounded-md p-1.5 text-pink-400/90 transition hover:bg-pink-500/15 hover:text-pink-300"
           >
-            <Heart className="h-3.5 w-3.5" />
+            <SupportHeartIcon size={14} />
           </button>
 
           <span className="mx-0.5 h-3.5 w-px bg-white/10" />
@@ -184,18 +184,18 @@ function MainDropzoneApp() {
             type="button"
             onClick={handleMinimize}
             aria-label="Minimize"
-            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+            className="group rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
           >
-            <Minus className="h-3.5 w-3.5" />
+            <WinMinimizeIcon size={14} />
           </button>
 
           <button
             type="button"
             onClick={handleCloseToTray}
             aria-label="Hide to tray"
-            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-rose-500/20 hover:text-rose-300"
+            className="group rounded-md p-1.5 text-zinc-400 transition hover:bg-rose-500/20 hover:text-rose-300"
           >
-            <X className="h-3.5 w-3.5" />
+            <WinCloseIcon size={14} />
           </button>
         </div>
       </header>

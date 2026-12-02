@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { ArrowDownToLine, X } from 'lucide-react';
+import { UpdateArrowIcon, WinCloseIcon } from './icons/KitIcons';
 import { useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -47,18 +47,18 @@ export function UpdateBanner() {
           type="button"
           disabled={installing}
           onClick={handleInstall}
-          className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-2.5 py-1 text-[10px] font-semibold text-slate-950 hover:brightness-110 disabled:opacity-50"
+          className="group inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-2.5 py-1 text-[10px] font-semibold text-slate-950 hover:brightness-110 disabled:opacity-50"
         >
-          <ArrowDownToLine className="h-3 w-3" />
+          <UpdateArrowIcon size={12} loading={installing} />
           {installing ? t.updating : t.updateNow}
         </button>
         <button
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t.close}
-          className="rounded p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+          className="group rounded p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
         >
-          <X className="h-3 w-3" />
+          <WinCloseIcon size={12} />
         </button>
       </div>
     </div>

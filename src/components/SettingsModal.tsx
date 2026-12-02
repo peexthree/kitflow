@@ -1,5 +1,5 @@
 import { open } from '@tauri-apps/plugin-dialog';
-import { FolderOpen, RefreshCw, X } from 'lucide-react';
+import { ConvertIcon, FolderOpenIcon, WinCloseIcon } from './icons/KitIcons';
 import { useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -97,9 +97,9 @@ export function SettingsModal() {
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label={t.close}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+            className="group rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
           >
-            <X className="h-4 w-4" />
+            <WinCloseIcon size={15} />
           </button>
         </div>
 
@@ -134,13 +134,13 @@ export function SettingsModal() {
             <button
               type="button"
               onClick={handlePickOutputFolder}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+              className={`group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                 draft.outputDir !== null
                   ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/50'
                   : 'bg-white/6 text-zinc-300 hover:bg-white/10'
               }`}
             >
-              <FolderOpen className="h-3.5 w-3.5" />
+              <FolderOpenIcon size={14} />
               {t.chooseFolder}
             </button>
           </div>
@@ -189,9 +189,9 @@ export function SettingsModal() {
             type="button"
             disabled={checkingUpdate}
             onClick={handleCheckUpdates}
-            className="inline-flex items-center gap-1.5 font-semibold text-cyan-300 hover:text-cyan-200 disabled:opacity-50"
+            className="group inline-flex items-center gap-1.5 font-semibold text-cyan-300 hover:text-cyan-200 disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+            <ConvertIcon size={14} loading={checkingUpdate} />
             {checkingUpdate ? t.checkingUpdates : t.checkUpdates}
           </button>
           {updateMsg && <span className="text-[10px] text-zinc-300">{updateMsg}</span>}

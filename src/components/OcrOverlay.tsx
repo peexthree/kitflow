@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { emit } from '@tauri-apps/api/event';
 import { useEffect, useRef, useState } from 'react';
 
 interface SelectionRect {
@@ -15,12 +16,22 @@ export function OcrOverlay() {
   const draggingRef = useRef(false);
 
   useEffect(() => {
+    let active = true;
+    const safetyTimer = window.setTimeout(() => {
+      if (active) {
+        void invoke('cancel_ocr_overlay');
+      }
+    }, 5000);
+
     void invoke<[{ width: number; height: number }, string]>('get_ocr_capture_data')
       .then(([meta, dataUrl]) => {
+        if (!active) return;
+        window.clearTimeout(safetyTimer);
         setDims({ w: meta.width, h: meta.height });
         setBgSrc(dataUrl);
       })
       .catch(() => {
+        window.clearTimeout(safetyTimer);
         void invoke('cancel_ocr_overlay');
       });
 
@@ -30,8 +41,12 @@ export function OcrOverlay() {
         void invoke('cancel_ocr_overlay');
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      active = false;
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
   }, []);
 
   const normBox = rect
@@ -85,7 +100,9 @@ export function OcrOverlay() {
         normH: h / vh,
         lang: null,
       });
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      void emit('ocr-error', msg);
       void invoke('cancel_ocr_overlay');
     }
   };

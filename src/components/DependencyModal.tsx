@@ -1,4 +1,4 @@
-import { DownloadCloud, XCircle } from 'lucide-react';
+import { DownloadCloudIcon, StatusErrorIcon } from './icons/KitIcons';
 import { useEffect, useRef } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -58,7 +58,7 @@ export function DependencyModal() {
       <div className="space-y-4 p-4">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
-            <DownloadCloud className="h-5 w-5" />
+            <DownloadCloudIcon size={20} loading={!error} />
           </div>
           <div>
             <h1 id="dep-title" className="text-sm font-semibold text-zinc-100">
@@ -73,7 +73,7 @@ export function DependencyModal() {
         {error ? (
           <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-2.5 text-xs text-rose-200">
             <p className="mb-1 flex items-center gap-1.5 font-semibold text-rose-300">
-              <XCircle className="h-4 w-4" />
+              <StatusErrorIcon size={16} />
               {t.depError}
             </p>
             <p className="break-words text-[11px]">{error}</p>

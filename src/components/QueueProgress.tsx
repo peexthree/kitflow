@@ -1,11 +1,11 @@
 import { invoke } from '@tauri-apps/api/core';
 import {
-  AlertCircle,
-  CheckCircle2,
-  ClipboardCopy,
-  FolderOpen,
-  XCircle,
-} from 'lucide-react';
+  ClipboardFilesIcon,
+  FolderOpenIcon,
+  StatusErrorIcon,
+  StatusSuccessIcon,
+  WarningCircleIcon,
+} from './icons/KitIcons';
 import { useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -70,7 +70,7 @@ export function QueueProgress() {
     return (
       <div className="space-y-2.5 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs">
         <div className="flex items-start gap-2 text-rose-200">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <StatusErrorIcon size={16} className="mt-0.5 shrink-0 text-rose-400" />
           <p className="break-words">{jobError}</p>
         </div>
         <button
@@ -117,7 +117,7 @@ export function QueueProgress() {
       className="space-y-2.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs"
     >
       <div className="flex items-start gap-2">
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+        <StatusSuccessIcon size={16} className="mt-0.5 shrink-0 text-emerald-400" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-emerald-200">
             {jobResult.cancelled
@@ -144,7 +144,7 @@ export function QueueProgress() {
       {jobResult.skippedFiles.length > 0 && (
         <div className="rounded-xl border border-amber-500/25 bg-black/25 p-2">
           <p className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-300">
-            <AlertCircle className="h-3.5 w-3.5" />
+            <WarningCircleIcon size={14} />
             {t.skippedTitle} ({jobResult.skippedFiles.length})
           </p>
           <ul className="scroller max-h-20 space-y-1 overflow-y-auto text-[11px] text-zinc-300">
@@ -163,17 +163,17 @@ export function QueueProgress() {
             <button
               type="button"
               onClick={handleReveal}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-white/10 px-2 py-2 text-[11px] font-semibold text-zinc-100 transition hover:bg-white/15"
+              className="group inline-flex items-center justify-center gap-1 rounded-lg bg-white/10 px-2 py-2 text-[11px] font-semibold text-zinc-100 transition hover:bg-white/15"
             >
-              <FolderOpen className="h-3.5 w-3.5 text-emerald-300" />
+              <FolderOpenIcon size={14} className="text-emerald-300" />
               {t.revealInExplorer}
             </button>
             <button
               type="button"
               onClick={handleCopyClipboard}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-white/10 px-2 py-2 text-[11px] font-semibold text-zinc-100 transition hover:bg-white/15"
+              className="group inline-flex items-center justify-center gap-1 rounded-lg bg-white/10 px-2 py-2 text-[11px] font-semibold text-zinc-100 transition hover:bg-white/15"
             >
-              <ClipboardCopy className="h-3.5 w-3.5 text-cyan-300" />
+              <ClipboardFilesIcon size={14} active={copiedNotice} className="text-cyan-300" />
               {copiedNotice ? t.copied : t.copyFilesClipboard}
             </button>
           </>

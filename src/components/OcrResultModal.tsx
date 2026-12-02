@@ -1,6 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { AlertTriangle, Check, Copy, ExternalLink, ScanText, X } from 'lucide-react';
+import {
+  CheckIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  ScreenOcrIcon,
+  WarningTriangleIcon,
+  WinCloseIcon,
+} from './icons/KitIcons';
 import { useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
@@ -60,7 +67,7 @@ export function OcrResultModal() {
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h1 id="ocr-title" className="flex items-center gap-1.5 text-sm font-semibold text-zinc-100">
-              <ScanText className="h-4 w-4 shrink-0 text-cyan-400" />
+              <ScreenOcrIcon size={16} className="shrink-0 text-cyan-400" />
               {t.ocrPreviewTitle}
             </h1>
             {ocrResult && (
@@ -97,9 +104,9 @@ export function OcrResultModal() {
               type="button"
               onClick={() => dialogRef.current?.close()}
               aria-label={t.close}
-              className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+              className="group rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
             >
-              <X className="h-4 w-4" />
+              <WinCloseIcon size={15} />
             </button>
           </div>
         </div>
@@ -107,7 +114,7 @@ export function OcrResultModal() {
         {ocrCapabilities && !ocrCapabilities.hasRussian && (
           <div className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
             <p className="flex items-start gap-1.5">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <WarningTriangleIcon size={14} className="mt-0.5 shrink-0 text-amber-400" />
               <span>{t.ocrMissingRu}</span>
             </p>
             <button
@@ -115,10 +122,10 @@ export function OcrResultModal() {
               onClick={() =>
                 void invoke('open_external_target', { target: 'ms-settings:regionlanguage' })
               }
-              className="inline-flex items-center gap-1 rounded bg-amber-400/20 px-2 py-1 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/30"
+              className="group inline-flex items-center gap-1 rounded bg-amber-400/20 px-2 py-1 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/30"
             >
               {t.openWinLangSettings}
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLinkIcon size={12} />
             </button>
           </div>
         )}
@@ -138,9 +145,9 @@ export function OcrResultModal() {
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-2 font-semibold text-slate-950 hover:brightness-110"
+            className="group inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-2 font-semibold text-slate-950 hover:brightness-110"
           >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <CheckIcon size={14} active /> : <CopyIcon size={14} />}
             {t.copyText}
           </button>
         </div>

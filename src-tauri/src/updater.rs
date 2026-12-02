@@ -139,7 +139,19 @@ pub async fn check_github_updates(github_repo: &str, silent_if_offline: bool) ->
     })
 }
 
+fn is_allowed_update_url(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    lower.starts_with("https://github.com/")
+        || lower.starts_with("https://objects.githubusercontent.com/")
+        || lower.starts_with("https://release-assets.githubusercontent.com/")
+        || lower.starts_with("https://codeload.github.com/")
+}
+
 pub async fn download_and_install_update(download_url: &str, is_portable: bool) -> Result<(), String> {
+    if !is_allowed_update_url(download_url) {
+        return Err("Недопустимый источник обновления (разрешён только GitHub HTTPS)".to_string());
+    }
+
     let temp_dir = temp_root_dir().join(format!("update_{}", std::process::id()));
     fs::create_dir_all(&temp_dir).map_err(|e| format!("Не удалось создать папку обновления: {e}"))?;
 
@@ -217,34 +229,31 @@ pub async fn download_and_install_update(download_url: &str, is_portable: bool) 
         .and_then(|n| n.to_str())
         .unwrap_or("KITflow.exe");
     let copy_step = if current_exe_name.eq_ignore_ascii_case("KITflow.exe") {
-        format!(
-            "robocopy \"{src}\" \"{dst}\" /E /XF settings.json stats.json /XD runtime webview_data /NFL /NDL /NJH /NJS /NC /NS /NP >nul",
-            src = source_root.display(),
-            dst = target_dir.display(),
-        )
+        "robocopy $env:KITFLOW_SRC $env:KITFLOW_DST /E /XF settings.json stats.json /XD runtime webview_data /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null"
     } else {
-        format!(
-            "copy /Y \"{src}\\KITflow.exe\" \"{exe}\" >nul",
-            src = source_root.display(),
-            exe = current_exe.display(),
-        )
+        "Copy-Item -LiteralPath (Join-Path $env:KITFLOW_SRC 'KITflow.exe') -Destination $env:KITFLOW_EXE -Force"
     };
 
-    let cmd_path = temp_dir.join("apply_portable_update.cmd");
+    let ps_path = temp_dir.join("apply_portable_update.ps1");
     let script = format!(
-        "@echo off\r\n\
-         ping 127.0.0.1 -n 3 >nul\r\n\
+        "$ErrorActionPreference = 'SilentlyContinue'\r\n\
+         if ($env:KITFLOW_PID) {{ Wait-Process -Id ([int]$env:KITFLOW_PID) -Timeout 15 }}\r\n\
+         Start-Sleep -Milliseconds 400\r\n\
          {copy_step}\r\n\
-         start \"\" \"{exe}\"\r\n\
-         rmdir /S /Q \"{tmp}\" >nul 2>&1\r\n",
-        copy_step = copy_step,
-        exe = current_exe.display(),
-        tmp = temp_dir.display()
+         Start-Process -FilePath $env:KITFLOW_EXE\r\n\
+         Start-Sleep -Milliseconds 500\r\n\
+         Remove-Item -LiteralPath $env:KITFLOW_TMP -Recurse -Force\r\n"
     );
-    fs::write(&cmd_path, script).map_err(|e| format!("Ошибка создания скрипта обновления: {e}"))?;
+    fs::write(&ps_path, script).map_err(|e| format!("Ошибка создания скрипта обновления: {e}"))?;
 
-    let mut cmd = hidden_std_command(Path::new("cmd.exe"));
-    cmd.args(["/C", &cmd_path.to_string_lossy()]);
+    let mut cmd = hidden_std_command(Path::new("powershell.exe"));
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&ps_path)
+        .env("KITFLOW_PID", std::process::id().to_string())
+        .env("KITFLOW_SRC", &source_root)
+        .env("KITFLOW_DST", &target_dir)
+        .env("KITFLOW_EXE", &current_exe)
+        .env("KITFLOW_TMP", &temp_dir);
     cmd.spawn()
         .map_err(|e| format!("Не удалось запустить скрипт обновления: {e}"))?;
 

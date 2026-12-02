@@ -1,28 +1,28 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import {
-  ArrowDown,
-  ArrowUp,
-  FileImage,
-  FileText,
-  FileVideo,
-  FolderOpen,
-  GripVertical,
-  Plus,
-  Trash2,
-  UploadCloud,
-  X,
-} from 'lucide-react';
+  ArrowDownIcon,
+  ArrowUpIcon,
+  DropzoneHeroIcon,
+  FileImageIcon,
+  FilePdfIcon,
+  FileVideoIcon,
+  FolderOpenIcon,
+  GripHandleIcon,
+  PlusIcon,
+  TrashIcon,
+  WinCloseIcon,
+} from './icons/KitIcons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 import type { QueuedFile } from '../types/ipc';
 
 function FileKindIcon({ kind }: { kind: QueuedFile['kind'] }) {
-  if (kind === 'pdf') return <FileText className="h-4 w-4 shrink-0 text-rose-400" />;
-  if (kind === 'image') return <FileImage className="h-4 w-4 shrink-0 text-cyan-400" />;
-  if (kind === 'video') return <FileVideo className="h-4 w-4 shrink-0 text-indigo-400" />;
-  return <FileText className="h-4 w-4 shrink-0 text-zinc-400" />;
+  if (kind === 'pdf') return <FilePdfIcon size={16} className="shrink-0 text-rose-400" />;
+  if (kind === 'image') return <FileImageIcon size={16} className="shrink-0 text-cyan-400" />;
+  if (kind === 'video') return <FileVideoIcon size={16} className="shrink-0 text-indigo-400" />;
+  return <FilePdfIcon size={16} className="shrink-0 text-zinc-400" />;
 }
 
 export function Dropzone() {
@@ -254,22 +254,22 @@ export function Dropzone() {
         }`}
       >
         <div
-          className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl transition-transform ${
+          className={`mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl transition-transform ${
             isDragHover
-              ? 'scale-110 bg-cyan-500/20 text-cyan-300'
-              : 'bg-white/[0.06] text-cyan-400'
+              ? 'scale-110 bg-cyan-500/15 text-cyan-300'
+              : 'bg-white/[0.04] text-cyan-400'
           }`}
         >
-          <UploadCloud className="h-6 w-6" />
+          <DropzoneHeroIcon size={44} dragHover={isDragHover} />
         </div>
         <p className="text-sm font-medium text-zinc-100">{t.dropHere}</p>
         <p className="mt-1 text-xs text-zinc-400">{t.dropHint}</p>
         <button
           type="button"
           onClick={handleBrowse}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-medium text-zinc-100 transition hover:bg-white/15 active:scale-[0.98]"
+          className="group mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-medium text-zinc-100 transition hover:bg-white/15 active:scale-[0.98]"
         >
-          <FolderOpen className="h-3.5 w-3.5 text-cyan-400" />
+          <FolderOpenIcon size={14} className="text-cyan-400" />
           {t.pickFiles}
         </button>
       </div>
@@ -291,18 +291,18 @@ export function Dropzone() {
             type="button"
             disabled={jobRunning}
             onClick={handleBrowse}
-            className="inline-flex items-center gap-1 rounded-lg bg-white/8 px-2 py-1 text-[11px] font-medium text-zinc-200 transition hover:bg-white/14 disabled:opacity-40"
+            className="group inline-flex items-center gap-1 rounded-lg bg-white/8 px-2 py-1 text-[11px] font-medium text-zinc-200 transition hover:bg-white/14 disabled:opacity-40"
           >
-            <Plus className="h-3 w-3" />
+            <PlusIcon size={12} />
             {t.addMore}
           </button>
           <button
             type="button"
             disabled={jobRunning}
             onClick={clearFiles}
-            className="inline-flex items-center gap-1 rounded-lg bg-white/6 px-2 py-1 text-[11px] font-medium text-zinc-400 transition hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+            className="group inline-flex items-center gap-1 rounded-lg bg-white/6 px-2 py-1 text-[11px] font-medium text-zinc-400 transition hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
           >
-            <Trash2 className="h-3 w-3" />
+            <TrashIcon size={12} />
             {t.clearList}
           </button>
         </div>
@@ -334,9 +334,9 @@ export function Dropzone() {
                     }
                   }}
                   aria-label={`${file.name} — ${t.reorderHint}`}
-                  className="drag-handle rounded p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-30"
+                  className="drag-handle group rounded p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-30"
                 >
-                  <GripVertical className="h-3.5 w-3.5" />
+                  <GripHandleIcon size={14} active={draggingIdx === idx} />
                 </button>
               )}
               <FileKindIcon kind={file.kind} />
@@ -356,18 +356,18 @@ export function Dropzone() {
                     disabled={jobRunning || idx === 0}
                     onClick={() => handleKeyboardReorder(idx, -1, file.name)}
                     aria-label={t.moveUp}
-                    className="rounded p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-25"
+                    className="group rounded p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-25"
                   >
-                    <ArrowUp className="h-3 w-3" />
+                    <ArrowUpIcon size={12} />
                   </button>
                   <button
                     type="button"
                     disabled={jobRunning || idx === files.length - 1}
                     onClick={() => handleKeyboardReorder(idx, 1, file.name)}
                     aria-label={t.moveDown}
-                    className="rounded p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-25"
+                    className="group rounded p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-25"
                   >
-                    <ArrowDown className="h-3 w-3" />
+                    <ArrowDownIcon size={12} />
                   </button>
                 </>
               )}
@@ -376,9 +376,9 @@ export function Dropzone() {
                 disabled={jobRunning}
                 onClick={() => removeFile(file.id)}
                 aria-label={t.removeFile}
-                className="rounded p-0.5 text-zinc-500 hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-30"
+                className="group rounded p-0.5 text-zinc-500 hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-30"
               >
-                <X className="h-3.5 w-3.5" />
+                <WinCloseIcon size={13} />
               </button>
             </div>
           </li>
