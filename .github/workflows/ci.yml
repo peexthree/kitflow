@@ -1,0 +1,74 @@
+name: CI Build & Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend tests & build
+        run: |
+          npm test
+          npm run build
+
+      - name: Run Clippy & Rust unit tests
+        working-directory: src-tauri
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test --lib
+
+      - name: Build Tauri NSIS & Portable packages
+        run: npx tauri build --bundles nsis
+
+      - name: Prepare CI artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist-ci | Out-Null
+          $nsis = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { throw "NSIS setup not found" }
+          Copy-Item $nsis.FullName "dist-ci/KITflow_x64-setup.exe"
+
+          $stage = "dist-ci/portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "src-tauri/target/release/KITflow.exe" "$stage/KITflow.exe"
+          Set-Content -Path "$stage/.portable" -Value "portable" -NoNewline
+          Compress-Archive -Path @("$stage/KITflow.exe", "$stage/.portable") -DestinationPath "dist-ci/KITflow_x64-portable.zip" -Force
+          Remove-Item -Recurse -Force $stage
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitflow-windows-x64
+          path: |
+            dist-ci/KITflow_x64-setup.exe
+            dist-ci/KITflow_x64-portable.zip

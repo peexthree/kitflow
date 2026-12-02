@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --accent-color: #22d3ee;
+  --accent-strong: #06b6d4;
+  --surface-bg: #111318;
+  --surface-card: #181c24;
+  --surface-elevated: #202632;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --color-scrollbar-track: #14171f;
+  --color-scrollbar-thumb: #3b4254;
+  --drop-marker-color: #22d3ee;
+
+  accent-color: var(--accent-color);
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .scroller {
+    scrollbar-width: auto;
+  }
+  .scroller::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .scroller::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .scroller::-webkit-scrollbar-track {
+    background: var(--color-scrollbar-track);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--surface-bg);
+  color: #f4f4f5;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+/* Chrome controls should not trigger accidental text selection */
+.ui-chrome,
+.drag-handle {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Native <dialog> modal scroll containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: #171b23;
+  color: #f4f4f5;
+  padding: 0;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 28px);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+}
+
+dialog::backdrop {
+  background: rgba(6, 8, 12, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native <progress> custom styling */
+progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  container-type: inline-size;
+  --progress-bar-radius: 999px;
+  --progress-bar-track: rgba(255, 255, 255, 0.09);
+  --progress-bar-fill: linear-gradient(90deg, #06b6d4, #6366f1);
+  --progress-bar-indeterminate-size: 32%;
+  --progress-bar-indeterminate-animation-duration: 1.4s;
+  border-radius: var(--progress-bar-radius);
+  background: var(--progress-bar-track);
+  height: 8px;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress {
+    --progress-bar-indeterminate-animation-duration: 10s;
+  }
+}
+
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.25s ease-out;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+progress::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.25s ease-out;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+progress:indeterminate {
+  --progress-bar-animation: progress-bar-indeterminate
+    var(--progress-bar-indeterminate-animation-duration) infinite linear;
+}
+
+@keyframes progress-bar-indeterminate {
+  from,
+  to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+/* Accessible drag-and-drop list reordering */
+.reorder-list {
+  position: relative;
+}
+
+.reorder-list[data-drop]::before,
+.reorder-list[data-drop]::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.reorder-list[data-drop]::after {
+  left: var(--drop-x, 0px);
+  top: var(--drop-y, 0px);
+  width: var(--drop-w, 0px);
+  height: 2px;
+  background: var(--drop-marker-color);
+  border-radius: 2px;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+}
+
+.reorder-list[data-drop]::before {
+  left: calc(var(--drop-x, 0px) - 4px);
+  top: calc(var(--drop-y, 0px) - 3px);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--drop-marker-color);
+}
+
+.reorder-item {
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.reorder-item:has(.drag-handle:focus-visible) {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+.drag-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.is-dragging-list,
+.is-dragging-list * {
+  cursor: grabbing !important;
+}
+
+.reorder-item[data-dragging="true"] {
+  position: relative;
+  z-index: 20;
+  opacity: 0.92;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reorder-item {
+    transition: none;
+  }
+}

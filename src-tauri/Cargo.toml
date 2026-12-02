@@ -1,0 +1,80 @@
+[package]
+name = "kitflow"
+version = "0.1.0"
+description = "KITflow — 100% local offline file processing dropzone for Windows"
+authors = ["KITflow Contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "kitflow_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "KITflow"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.0", features = ["tray-icon", "image-ico", "image-png"] }
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-clipboard-manager = "2.5.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-fs = "2.8.0"
+tauri-plugin-shell = "2.6.0"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-autostart = "2.7.0"
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-util = "0.7.20"
+futures-util = "0.3.32"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "rustls", "system-proxy"] }
+sha2 = "0.11.3"
+hex = "0.4"
+chrono = { version = "0.4.45", features = ["clock"] }
+
+lopdf = { version = "0.47.0", features = ["embed_image"] }
+image = "0.25.10"
+ab_glyph = "0.2.32"
+ndarray = "0.17"
+ort = { version = "2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "load-dynamic", "directml", "api-24"] }
+
+zip = "9.9.0"
+zstd = "0.14.5"
+tar = "0.4.46"
+
+kamadak-exif = "0.6.2"
+img-parts = "0.4.2"
+xcap = "0.9.11"
+base64 = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101.0", features = [
+    "Foundation",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging"
+] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,0 +1,108 @@
+name: Release KITflow
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend tests & build
+        run: |
+          npm test
+          npm run build
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      - name: Build Tauri NSIS installer
+        run: npx tauri build --bundles nsis
+
+      - name: Package Portable ZIP, Setup EXE, latest.json & Release Notes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $ver = $pkg.version
+          if ($env:GITHUB_REF_NAME -match '^v(.+)$') {
+            $ver = $Matches[1]
+          }
+
+          New-Item -ItemType Directory -Force -Path dist-release | Out-Null
+
+          # Copy NSIS setup
+          $nsisExe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $nsisExe) { throw "NSIS installer not found" }
+          Copy-Item $nsisExe.FullName "dist-release/KITflow_x64-setup.exe"
+
+          # Create Portable ZIP
+          $portableDir = "dist-release/portable_stage"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          Copy-Item "src-tauri/target/release/KITflow.exe" "$portableDir/KITflow.exe"
+          Set-Content -Path "$portableDir/.portable" -Value "portable" -NoNewline
+          Compress-Archive -Path @("$portableDir/KITflow.exe", "$portableDir/.portable") -DestinationPath "dist-release/KITflow_x64-portable.zip" -Force
+          Remove-Item -Recurse -Force $portableDir
+
+          # Generate latest.json metadata
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { "v$ver" }
+          $latestJson = @{
+            version = $ver
+            notes = "KITflow $tag"
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                url = "https://github.com/$repo/releases/download/$tag/KITflow_x64-setup.exe"
+              }
+            }
+          } | ConvertTo-Json -Depth 4
+          Set-Content -Path "dist-release/latest.json" -Value $latestJson -Encoding UTF8
+
+          # Extract section for this tag from CHANGELOG.md
+          $changelog = Get-Content CHANGELOG.md -Raw -Encoding UTF8
+          $escaped = [Regex]::Escape($ver)
+          if ($changelog -match "(?ms)^## \[$escaped\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)") {
+            $notes = "## [$ver]`n" + $Matches[1].Trim()
+          } else {
+            $notes = "Release $tag"
+          }
+          Set-Content -Path "release_notes.md" -Value $notes -Encoding UTF8
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release_notes.md
+          files: |
+            dist-release/KITflow_x64-setup.exe
+            dist-release/KITflow_x64-portable.zip
+            dist-release/latest.json

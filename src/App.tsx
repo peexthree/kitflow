@@ -1,0 +1,221 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import {
+  Droplets,
+  Heart,
+  Minus,
+  Pin,
+  PinOff,
+  ScanText,
+  ScrollText,
+  Settings,
+  X,
+} from 'lucide-react';
+import { useEffect } from 'react';
+import { ActionPanel } from './components/ActionPanel';
+import { ChangelogModal } from './components/ChangelogModal';
+import { DependencyModal } from './components/DependencyModal';
+import { Dropzone } from './components/Dropzone';
+import { OcrOverlay } from './components/OcrOverlay';
+import { OcrResultModal } from './components/OcrResultModal';
+import { QueueProgress } from './components/QueueProgress';
+import { SettingsModal } from './components/SettingsModal';
+import { SupportFooter } from './components/SupportFooter';
+import { SupportModal } from './components/SupportModal';
+import { UpdateBanner } from './components/UpdateBanner';
+import { TRANSLATIONS } from './i18n/translations';
+import { useAppStore } from './store/useAppStore';
+import type {
+  DownloadProgressPayload,
+  FilesFromContextMenuPayload,
+  JobProgressPayload,
+  OcrResultPayload,
+} from './types/ipc';
+
+export function App() {
+  const mode = new URLSearchParams(window.location.search).get('mode');
+  if (mode === 'ocr-overlay') {
+    return <OcrOverlay />;
+  }
+
+  return <MainDropzoneApp />;
+}
+
+function MainDropzoneApp() {
+  const settings = useAppStore((s) => s.settings);
+  const appVersion = useAppStore((s) => s.appVersion);
+  const hydrateInitial = useAppStore((s) => s.hydrateInitial);
+  const addFilePaths = useAppStore((s) => s.addFilePaths);
+  const setJobProgress = useAppStore((s) => s.setJobProgress);
+  const setDownloadProgress = useAppStore((s) => s.setDownloadProgress);
+  const setAlwaysOnTopLocal = useAppStore((s) => s.setAlwaysOnTopLocal);
+  const setOcrResult = useAppStore((s) => s.setOcrResult);
+  const toggleAlwaysOnTop = useAppStore((s) => s.toggleAlwaysOnTop);
+  const setActiveModal = useAppStore((s) => s.setActiveModal);
+  const loadChangelog = useAppStore((s) => s.loadChangelog);
+  const checkForUpdates = useAppStore((s) => s.checkForUpdates);
+
+  const t = TRANSLATIONS[settings.language];
+
+  useEffect(() => {
+    void hydrateInitial();
+
+    const unlisteners: Promise<() => void>[] = [
+      listen<JobProgressPayload>('job-progress', (e) => setJobProgress(e.payload)),
+      listen<DownloadProgressPayload>('download-progress', (e) =>
+        setDownloadProgress(e.payload),
+      ),
+      listen<FilesFromContextMenuPayload>('files-from-context-menu', (e) =>
+        addFilePaths(e.payload.paths),
+      ),
+      listen<boolean>('always-on-top-changed', (e) => setAlwaysOnTopLocal(e.payload)),
+      listen<OcrResultPayload>('ocr-result', (e) => setOcrResult(e.payload)),
+      listen<void>('trigger-update-check', () => {
+        void checkForUpdates(false).catch(() => {});
+      }),
+    ];
+
+    return () => {
+      for (const p of unlisteners) {
+        void p.then((fn) => fn());
+      }
+    };
+  }, [
+    hydrateInitial,
+    addFilePaths,
+    setJobProgress,
+    setDownloadProgress,
+    setAlwaysOnTopLocal,
+    setOcrResult,
+    checkForUpdates,
+  ]);
+
+  const handleMinimize = () => {
+    void getCurrentWindow().minimize();
+  };
+
+  const handleCloseToTray = () => {
+    void getCurrentWindow().close();
+  };
+
+  return (
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#111318] text-zinc-100 select-none">
+      {/* 36px Header bar */}
+      <header
+        data-tauri-drag-region
+        className="ui-chrome flex h-9 shrink-0 items-center justify-between border-b border-white/8 bg-[#151820] px-2.5"
+      >
+        <div data-tauri-drag-region className="flex items-center gap-1.5">
+          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950">
+            <Droplets className="h-3.5 w-3.5" />
+          </div>
+          <span data-tauri-drag-region className="text-xs font-bold tracking-tight text-zinc-100">
+            {t.appName}
+          </span>
+          <span className="rounded bg-white/8 px-1 py-0.5 font-mono text-[9px] text-zinc-400">
+            v{appVersion}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => void toggleAlwaysOnTop()}
+            title={settings.alwaysOnTop ? t.unpinWindow : t.pinWindow}
+            aria-label={settings.alwaysOnTop ? t.unpinWindow : t.pinWindow}
+            aria-pressed={settings.alwaysOnTop}
+            className={`rounded-md p-1.5 transition ${
+              settings.alwaysOnTop
+                ? 'bg-cyan-500/20 text-cyan-300'
+                : 'text-zinc-400 hover:bg-white/10 hover:text-zinc-100'
+            }`}
+          >
+            {settings.alwaysOnTop ? (
+              <Pin className="h-3.5 w-3.5" />
+            ) : (
+              <PinOff className="h-3.5 w-3.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void invoke('start_screen_ocr')}
+            title={`${t.screenOcr} (${settings.hotkey})`}
+            aria-label={t.screenOcr}
+            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-cyan-300"
+          >
+            <ScanText className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void loadChangelog()}
+            title={t.changelog}
+            aria-label={t.changelog}
+            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+          >
+            <ScrollText className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('settings')}
+            title={t.settings}
+            aria-label={t.settings}
+            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('support')}
+            title={t.support}
+            aria-label={t.support}
+            className="rounded-md p-1.5 text-pink-400/90 transition hover:bg-pink-500/15 hover:text-pink-300"
+          >
+            <Heart className="h-3.5 w-3.5" />
+          </button>
+
+          <span className="mx-0.5 h-3.5 w-px bg-white/10" />
+
+          <button
+            type="button"
+            onClick={handleMinimize}
+            aria-label="Minimize"
+            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCloseToTray}
+            aria-label="Hide to tray"
+            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-rose-500/20 hover:text-rose-300"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="scroller flex flex-1 flex-col gap-3 overflow-y-auto p-3 select-text">
+        <UpdateBanner />
+        <Dropzone />
+        <ActionPanel />
+        <QueueProgress />
+        <SupportFooter />
+      </main>
+
+      <DependencyModal />
+      <SettingsModal />
+      <SupportModal />
+      <ChangelogModal />
+      <OcrResultModal />
+    </div>
+  );
+}
+
+export default App;
