@@ -88,9 +88,10 @@ pub async fn run_pdf_split(
     state: State<'_, AppState>,
     path: String,
     as_images: bool,
+    page_range: Option<String>,
 ) -> Result<JobResult, String> {
     let dir = resolve_output_dir(&state, None);
-    pdf::run_pdf_split(&app, &state, path, as_images, dir).await
+    pdf::run_pdf_split(&app, &state, path, as_images, page_range, dir).await
 }
 
 #[tauri::command]
@@ -146,15 +147,48 @@ pub async fn run_video_to_gif(
 }
 
 #[tauri::command]
+pub async fn run_video_mute(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> Result<JobResult, String> {
+    let dir = resolve_output_dir(&state, None);
+    video::run_video_mute(&app, &state, paths, dir).await
+}
+
+#[tauri::command]
+pub async fn run_video_trim(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+    start_sec: String,
+    end_sec: String,
+) -> Result<JobResult, String> {
+    let dir = resolve_output_dir(&state, None);
+    video::run_video_trim(&app, &state, path, start_sec, end_sec, dir).await
+}
+
+#[tauri::command]
 pub async fn run_convert_images(
     app: AppHandle,
     state: State<'_, AppState>,
     paths: Vec<String>,
     format: String,
     quality: u8,
+    max_dim: Option<u32>,
 ) -> Result<JobResult, String> {
     let dir = resolve_output_dir(&state, None);
-    converter::run_convert_images(&app, &state, paths, format, quality, dir).await
+    converter::run_convert_images(&app, &state, paths, format, quality, max_dim, dir).await
+}
+
+#[tauri::command]
+pub async fn run_create_zip(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> Result<JobResult, String> {
+    let dir = resolve_output_dir(&state, None);
+    converter::run_create_zip(&app, &state, paths, dir).await
 }
 
 #[tauri::command]
@@ -183,8 +217,17 @@ pub async fn run_ocr_image(
 }
 
 #[tauri::command]
-pub fn start_screen_ocr(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    ocr::start_screen_ocr(&app, &state)
+pub async fn start_screen_ocr(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    ocr::start_screen_ocr(&app, &state).await
+}
+
+#[tauri::command]
+pub async fn rerun_last_screen_ocr(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    lang: Option<String>,
+) -> Result<ocr::OcrResultPayload, String> {
+    ocr::rerun_last_screen_ocr(&app, &state, lang).await
 }
 
 #[tauri::command]
@@ -249,7 +292,7 @@ pub fn copy_files_to_clipboard(paths: Vec<String>) -> Result<(), String> {
     use std::ffi::OsStr;
     use std::mem::size_of;
     use std::os::windows::ffi::OsStrExt;
-    use windows::Win32::Foundation::{HANDLE, HGLOBAL};
+    use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
     use windows::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
     };
@@ -280,6 +323,7 @@ pub fn copy_files_to_clipboard(paths: Vec<String>) -> Result<(), String> {
             .map_err(|e| format!("Ошибка выделения памяти буфера обмена: {e}"))?;
         let ptr = GlobalLock(hmem) as *mut u8;
         if ptr.is_null() {
+            let _ = GlobalFree(Some(hmem));
             return Err("Не удалось заблокировать память буфера обмена".to_string());
         }
 
@@ -301,7 +345,10 @@ pub fn copy_files_to_clipboard(paths: Vec<String>) -> Result<(), String> {
         );
         let _ = GlobalUnlock(hmem);
 
-        OpenClipboard(None).map_err(|e| format!("Не удалось открыть буфер обмена: {e}"))?;
+        if let Err(e) = OpenClipboard(None) {
+            let _ = GlobalFree(Some(hmem));
+            return Err(format!("Не удалось открыть буфер обмена: {e}"));
+        }
         let res = (|| -> Result<(), String> {
             EmptyClipboard().map_err(|e| format!("Ошибка очистки буфера обмена: {e}"))?;
             SetClipboardData(CF_HDROP.0 as u32, Some(HANDLE(hmem.0)))
@@ -309,6 +356,10 @@ pub fn copy_files_to_clipboard(paths: Vec<String>) -> Result<(), String> {
             Ok(())
         })();
         let _ = CloseClipboard();
+        if res.is_err() {
+            // Ownership only transfers to OS when SetClipboardData succeeds
+            let _ = GlobalFree(Some(hmem));
+        }
         res
     }
 }
@@ -479,19 +530,86 @@ pub fn take_pending_files(state: State<'_, AppState>) -> Vec<String> {
     Vec::new()
 }
 
+fn collect_dir_files_recursive(dir: &Path, depth: usize, out: &mut Vec<String>) {
+    if depth > 5 || out.len() >= 500 {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if out.len() >= 500 {
+            break;
+        }
+        let p = entry.path();
+        if p.is_dir() {
+            collect_dir_files_recursive(&p, depth + 1, out);
+        } else if p.is_file() {
+            out.push(p.to_string_lossy().to_string());
+        }
+    }
+}
+
 #[tauri::command]
-pub fn open_external_target(target: String) -> Result<(), String> {
-    #[cfg(windows)]
+pub fn expand_dropped_paths(paths: Vec<String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for raw in paths {
+        let p = Path::new(raw.trim());
+        if p.is_dir() {
+            collect_dir_files_recursive(p, 0, &mut out);
+        } else if p.is_file() {
+            out.push(p.to_string_lossy().to_string());
+        }
+        if out.len() >= 500 {
+            break;
+        }
+    }
+    out
+}
+
+#[tauri::command]
+pub fn save_clipboard_image(bytes: Vec<u8>, ext: String) -> Result<String, String> {
+    if bytes.is_empty() {
+        return Err("Буфер обмена не содержит данных изображения".to_string());
+    }
+    let clean_ext = match ext.to_ascii_lowercase().as_str() {
+        "jpg" | "jpeg" => "jpg",
+        "webp" => "webp",
+        "bmp" => "bmp",
+        _ => "png",
+    };
+    let dir = crate::paths::temp_root_dir().join("clipboard");
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Не удалось создать папку для буфера обмена: {e}"))?;
+    let file_name = format!(
+        "clipboard_{}_{}.{}",
+        chrono::Local::now().format("%H%M%S"),
+        chrono::Utc::now().timestamp_millis() % 10000,
+        clean_ext
+    );
+    let path = dir.join(file_name);
+    std::fs::write(&path, &bytes)
+        .map_err(|e| format!("Не удалось сохранить изображение из буфера обмена: {e}"))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn open_external_target(app: AppHandle, target: String) -> Result<(), String> {
+    let trimmed = target.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let allowed = lower.starts_with("https://")
+        || lower.starts_with("http://")
+        || lower.starts_with("ms-settings:");
+    if !allowed {
+        return Err("Запрещённая схема внешней ссылки".to_string());
+    }
+
+    #[allow(deprecated)]
     {
-        let mut cmd = hidden_std_command(Path::new("cmd.exe"));
-        cmd.args(["/C", "start", "", &target]);
-        cmd.spawn()
+        use tauri_plugin_shell::ShellExt;
+        app.shell()
+            .open(trimmed, None)
             .map_err(|e| format!("Не удалось открыть ссылку: {e}"))?;
-        Ok(())
     }
-    #[cfg(not(windows))]
-    {
-        let _ = target;
-        Ok(())
-    }
+    Ok(())
 }

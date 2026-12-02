@@ -22,6 +22,17 @@ interface PendingDependencyFlow {
   pendingRun: () => Promise<void>;
 }
 
+export interface ActionPrefs {
+  imageFormat: 'jpg' | 'png' | 'webp';
+  imageQuality: number;
+  imageMaxDim: number; // 0 = original
+  customVideoMb: string;
+  flattenWatermark: boolean;
+  pageRange: string;
+  trimStart: string;
+  trimEnd: string;
+}
+
 interface AppStore {
   files: QueuedFile[];
   jobRunning: boolean;
@@ -29,6 +40,7 @@ interface AppStore {
   jobProgress: JobProgressPayload | null;
   jobResult: JobResult | null;
   jobError: string | null;
+  actionPrefs: ActionPrefs;
 
   dependencyFlow: PendingDependencyFlow | null;
   downloadProgress: DownloadProgressPayload | null;
@@ -52,6 +64,8 @@ interface AppStore {
   setActiveModal: (modal: ModalType) => void;
 
   setJobProgress: (payload: JobProgressPayload) => void;
+  setJobError: (err: string | null) => void;
+  setActionPrefs: (patch: Partial<ActionPrefs>) => void;
   setDownloadProgress: (payload: DownloadProgressPayload) => void;
   setAlwaysOnTopLocal: (pinned: boolean) => void;
   setOcrResult: (payload: OcrResultPayload | null) => void;
@@ -75,6 +89,7 @@ interface AppStore {
   cancelCurrentJob: () => Promise<void>;
 
   runOcrOnSingleImage: (path: string, lang?: string) => Promise<void>;
+  rerunScreenOcr: (lang?: string) => Promise<void>;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -102,6 +117,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
   jobProgress: null,
   jobResult: null,
   jobError: null,
+  actionPrefs: {
+    imageFormat: 'jpg',
+    imageQuality: 90,
+    imageMaxDim: 0,
+    customVideoMb: '15',
+    flattenWatermark: true,
+    pageRange: '',
+    trimStart: '0',
+    trimEnd: '',
+  },
 
   dependencyFlow: null,
   downloadProgress: null,
@@ -111,7 +136,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   stats: DEFAULT_STATS,
   updateInfo: null,
   changelogText: '',
-  appVersion: '0.1.3',
+  appVersion: '0.1.4',
 
   ocrResult: null,
   ocrCapabilities: null,
@@ -168,6 +193,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setActiveModal: (modal) => set({ activeModal: modal }),
   setJobProgress: (payload) => set({ jobProgress: payload }),
+  setJobError: (err) => set({ jobError: err }),
+  setActionPrefs: (patch) =>
+    set((state) => ({ actionPrefs: { ...state.actionPrefs, ...patch } })),
   setDownloadProgress: (payload) => set({ downloadProgress: payload }),
   setAlwaysOnTopLocal: (pinned) =>
     set((state) => ({
@@ -411,32 +439,49 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return;
     }
 
-    const status = await invoke<Record<string, boolean>>('check_dependencies', { tools });
-    if (status.ffmpeg) {
-      await execute();
-      return;
-    }
-
-    const downloadAndRun = async () => {
-      set({
-        dependencyFlow: { tools, currentTool: 'ffmpeg', pendingRun: downloadAndRun },
-        downloadProgress: { tool: 'ffmpeg', downloadedBytes: 0, totalBytes: 0, stage: 'downloading' },
-        downloadError: null,
-      });
-      await invoke('download_dependency', { tool: 'ffmpeg' });
-      set({ dependencyFlow: null, downloadProgress: null, downloadError: null });
-      await execute();
-    };
-
     try {
-      await downloadAndRun();
+      const status = await invoke<Record<string, boolean>>('check_dependencies', { tools });
+      if (status.ffmpeg) {
+        await execute();
+        return;
+      }
+
+      const downloadAndRun = async () => {
+        set({
+          dependencyFlow: { tools, currentTool: 'ffmpeg', pendingRun: downloadAndRun },
+          downloadProgress: { tool: 'ffmpeg', downloadedBytes: 0, totalBytes: 0, stage: 'downloading' },
+          downloadError: null,
+        });
+        await invoke('download_dependency', { tool: 'ffmpeg' });
+        set({ dependencyFlow: null, downloadProgress: null, downloadError: null });
+        await execute();
+      };
+
+      try {
+        await downloadAndRun();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.toLowerCase().includes('отменен')) {
+          set({ dependencyFlow: null, downloadProgress: null, downloadError: null });
+        } else {
+          set({ downloadError: msg });
+        }
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.toLowerCase().includes('отменен')) {
-        set({ dependencyFlow: null, downloadProgress: null, downloadError: null });
-      } else {
-        set({ downloadError: msg });
-      }
+      set({ jobError: msg });
+    }
+  },
+
+  rerunScreenOcr: async (lang) => {
+    try {
+      const payload = await invoke<OcrResultPayload>('rerun_last_screen_ocr', {
+        lang: lang ?? null,
+      });
+      set({ ocrResult: payload, activeModal: 'ocr' });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set({ jobError: msg, activeModal: null });
     }
   },
 }));

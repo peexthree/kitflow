@@ -37,6 +37,9 @@ export interface Translations {
   videoToMp3: string;
   videoToGif: string;
   videoStripMeta: string;
+  videoMute: string;
+  videoTrim: string;
+  createZip: string;
   // Action options
   targetLimit: string;
   customMb: string;
@@ -49,14 +52,23 @@ export interface Translations {
   flattenHint: string;
   splitAsPdf: string;
   splitAsPng: string;
+  pageRangeLabel: string;
+  pageRangePlaceholder: string;
   formatLabel: string;
   qualityLabel: string;
+  maxDimLabel: string;
+  maxDimOriginal: string;
+  trimStartLabel: string;
+  trimEndLabel: string;
+  trimHint: string;
+  pasteHint: string;
   runAction: string;
   // Progress & Results
   processing: string;
   processedProgress: (cur: number, total: number) => string;
   cancel: string;
   cancelling: string;
+  cancelledTitle: string;
   doneTitle: (count: number) => string;
   savedSummary: (inMb: string, outMb: string, pct: number) => string;
   noSizeReduction: (outMb: string) => string;
@@ -155,6 +167,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     videoToMp3: 'Извлечь MP3',
     videoToGif: 'В GIF',
     videoStripMeta: 'Очистить метаданные',
+    videoMute: 'Удалить звук',
+    videoTrim: 'Обрезать видео',
+    createZip: 'Упаковать в ZIP',
     targetLimit: 'Целевой размер',
     customMb: 'Свой (МБ)',
     discordPreset: '10 МБ (Discord)',
@@ -166,13 +181,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     flattenHint: 'Растеризует страницы, чтобы текст и водяной знак нельзя было выделить или удалить.',
     splitAsPdf: 'Отдельные PDF',
     splitAsPng: 'Картинки PNG',
+    pageRangeLabel: 'Диапазон страниц (необязательно)',
+    pageRangePlaceholder: 'Напр.: 1-3, 5 (пусто — все)',
     formatLabel: 'Формат',
     qualityLabel: 'Качество',
+    maxDimLabel: 'Макс. сторона',
+    maxDimOriginal: 'Оригинал',
+    trimStartLabel: 'Начало (сек / мм:сс)',
+    trimEndLabel: 'Конец (сек / мм:сс)',
+    trimHint: 'Быстрая обрезка без потери качества (по ключевым кадрам).',
+    pasteHint: 'Можно перетащить папку или нажать Ctrl+V для вставки скриншота',
     runAction: 'Запустить',
     processing: 'Обработка...',
     processedProgress: (cur, total) => `Обработано ${cur} из ${total}`,
     cancel: 'Отменить',
     cancelling: 'Отмена...',
+    cancelledTitle: 'Операция отменена',
     doneTitle: (count) => `Готово: ${count} ${count === 1 ? 'файл' : count < 5 ? 'файла' : 'файлов'}`,
     savedSummary: (inMb, outMb, pct) => `${inMb} МБ сжато до ${outMb} МБ, минус ${pct}%`,
     noSizeReduction: (outMb) => `Итоговый размер: ${outMb} МБ`,
@@ -267,6 +291,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     videoToMp3: 'Extract MP3',
     videoToGif: 'Make GIF',
     videoStripMeta: 'Strip metadata',
+    videoMute: 'Remove audio',
+    videoTrim: 'Trim video',
+    createZip: 'Archive to ZIP',
     targetLimit: 'Target size',
     customMb: 'Custom (MB)',
     discordPreset: '10 MB (Discord)',
@@ -278,13 +305,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     flattenHint: 'Rasterizes pages so text and watermark cannot be selected or removed.',
     splitAsPdf: 'Separate PDFs',
     splitAsPng: 'PNG images',
+    pageRangeLabel: 'Page range (optional)',
+    pageRangePlaceholder: 'e.g. 1-3, 5 (empty = all)',
     formatLabel: 'Format',
     qualityLabel: 'Quality',
+    maxDimLabel: 'Max dimension',
+    maxDimOriginal: 'Original',
+    trimStartLabel: 'Start (sec / mm:ss)',
+    trimEndLabel: 'End (sec / mm:ss)',
+    trimHint: 'Fast lossless cut by keyframes without re-encoding.',
+    pasteHint: 'Drop a folder or press Ctrl+V to paste a screenshot',
     runAction: 'Run',
     processing: 'Processing...',
     processedProgress: (cur, total) => `Processed ${cur} of ${total}`,
     cancel: 'Cancel',
     cancelling: 'Cancelling...',
+    cancelledTitle: 'Operation cancelled',
     doneTitle: (count) => `Done: ${count} ${count === 1 ? 'file' : 'files'}`,
     savedSummary: (inMb, outMb, pct) => `${inMb} MB compressed to ${outMb} MB (-${pct}%)`,
     noSizeReduction: (outMb) => `Output size: ${outMb} MB`,

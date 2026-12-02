@@ -123,7 +123,7 @@ pub fn run() {
                         let app_handle = app.clone();
                         tauri::async_runtime::spawn(async move {
                             let state = app_handle.state::<AppState>();
-                            let _ = crate::modules::ocr::start_screen_ocr(&app_handle, &state);
+                            let _ = crate::modules::ocr::start_screen_ocr(&app_handle, &state).await;
                         });
                     }
                 })
@@ -162,19 +162,38 @@ pub fn run() {
                 let _ = handle.global_shortcut().register(shortcut);
             }
 
-            // Build system tray menu
-            let open_item = MenuItemBuilder::with_id("open", "Открыть KITflow").build(app)?;
-            let ocr_item = MenuItemBuilder::with_id(
-                "ocr",
-                format!("Распознать текст с экрана ({})", initial_settings.hotkey),
+            // Build system tray menu (localized to initial language)
+            let is_en = initial_settings.language == "en";
+            let open_item = MenuItemBuilder::with_id(
+                "open",
+                if is_en { "Open KITflow" } else { "Открыть KITflow" },
             )
             .build(app)?;
-            let pin_item = CheckMenuItemBuilder::with_id("pin", "Поверх всех окон")
-                .checked(initial_settings.always_on_top)
-                .build(app)?;
-            let update_item =
-                MenuItemBuilder::with_id("update", "Проверить обновления").build(app)?;
-            let quit_item = MenuItemBuilder::with_id("quit", "Выход").build(app)?;
+            let ocr_item = MenuItemBuilder::with_id(
+                "ocr",
+                if is_en {
+                    format!("Screen OCR ({})", initial_settings.hotkey)
+                } else {
+                    format!("Распознать текст с экрана ({})", initial_settings.hotkey)
+                },
+            )
+            .build(app)?;
+            let pin_item = CheckMenuItemBuilder::with_id(
+                "pin",
+                if is_en { "Always on top" } else { "Поверх всех окон" },
+            )
+            .checked(initial_settings.always_on_top)
+            .build(app)?;
+            let update_item = MenuItemBuilder::with_id(
+                "update",
+                if is_en { "Check for updates" } else { "Проверить обновления" },
+            )
+            .build(app)?;
+            let quit_item = MenuItemBuilder::with_id(
+                "quit",
+                if is_en { "Quit" } else { "Выход" },
+            )
+            .build(app)?;
 
             if let Ok(mut guard) = handle.state::<AppState>().tray_pin_item.lock() {
                 *guard = Some(pin_item.clone());
@@ -209,8 +228,11 @@ pub fn run() {
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "open" => show_main_window(app),
                     "ocr" => {
-                        let state = app.state::<AppState>();
-                        let _ = crate::modules::ocr::start_screen_ocr(app, &state);
+                        let app_handle = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let state = app_handle.state::<AppState>();
+                            let _ = crate::modules::ocr::start_screen_ocr(&app_handle, &state).await;
+                        });
                     }
                     "pin" => {
                         let state = app.state::<AppState>();
@@ -269,10 +291,14 @@ pub fn run() {
             commands::run_video_to_mp4,
             commands::run_video_to_mp3,
             commands::run_video_to_gif,
+            commands::run_video_mute,
+            commands::run_video_trim,
             commands::run_convert_images,
             commands::run_strip_exif,
+            commands::run_create_zip,
             commands::run_ocr_image,
             commands::start_screen_ocr,
+            commands::rerun_last_screen_ocr,
             commands::get_ocr_capture_data,
             commands::run_ocr_region,
             commands::cancel_ocr_overlay,
@@ -280,6 +306,8 @@ pub fn run() {
             commands::cancel_current_job,
             commands::copy_files_to_clipboard,
             commands::reveal_in_explorer,
+            commands::expand_dropped_paths,
+            commands::save_clipboard_image,
             commands::get_stats,
             commands::dismiss_donation_banner,
             commands::get_settings,

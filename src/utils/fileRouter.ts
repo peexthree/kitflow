@@ -39,7 +39,10 @@ export type ActionId =
   | 'video_to_mp4'
   | 'video_to_mp3'
   | 'video_to_gif'
-  | 'video_strip_metadata';
+  | 'video_mute'
+  | 'video_trim'
+  | 'video_strip_metadata'
+  | 'create_zip';
 
 export interface AvailableAction {
   id: ActionId;
@@ -126,6 +129,7 @@ export function getAvailableActions(files: QueuedFile[]): {
           { id: 'pdf_compress', requiredTools: ['ghostscript'], primary: true },
           { id: 'pdf_watermark', requiredTools: ['ghostscript'] },
           { id: 'pdf_split', requiredTools: ['ghostscript'] },
+          { id: 'create_zip', requiredTools: [] },
         ],
       };
 
@@ -136,6 +140,7 @@ export function getAvailableActions(files: QueuedFile[]): {
           { id: 'pdf_merge', requiredTools: [], primary: true },
           { id: 'pdf_compress', requiredTools: ['ghostscript'] },
           { id: 'pdf_watermark', requiredTools: ['ghostscript'] },
+          { id: 'create_zip', requiredTools: [] },
         ],
       };
 
@@ -150,6 +155,7 @@ export function getAvailableActions(files: QueuedFile[]): {
       if (files.length === 1) {
         actions.push({ id: 'ocr_image', requiredTools: [...needsFfmpegForHeic] });
       }
+      actions.push({ id: 'create_zip', requiredTools: [] });
       return { category, actions };
     }
 
@@ -161,15 +167,21 @@ export function getAvailableActions(files: QueuedFile[]): {
       ];
       if (files.length === 1) {
         actions.push({ id: 'video_to_gif', requiredTools: ['ffmpeg'] });
+        actions.push({ id: 'video_trim', requiredTools: ['ffmpeg'] });
       }
+      actions.push({ id: 'video_mute', requiredTools: ['ffmpeg'] });
       actions.push({ id: 'video_strip_metadata', requiredTools: ['ffmpeg'] });
+      actions.push({ id: 'create_zip', requiredTools: [] });
       return { category, actions };
     }
 
     case 'mixed_pdf_images':
       return {
         category,
-        actions: [{ id: 'pdf_merge', requiredTools: [...needsFfmpegForHeic], primary: true }],
+        actions: [
+          { id: 'pdf_merge', requiredTools: [...needsFfmpegForHeic], primary: true },
+          { id: 'create_zip', requiredTools: [] },
+        ],
       };
 
     default:

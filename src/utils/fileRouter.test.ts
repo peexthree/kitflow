@@ -2,18 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { createQueuedFile, detectFileCategory, getAvailableActions } from './fileRouter';
 
 describe('fileRouter Smart Routing', () => {
-  it('routes 1 PDF to compress, watermark, and split', () => {
+  it('routes 1 PDF to compress, watermark, split, and zip', () => {
     const files = [createQueuedFile('C:\\docs\\scan.pdf')];
     const res = getAvailableActions(files);
     expect(res.category).toBe('single_pdf');
-    expect(res.actions.map((a) => a.id)).toEqual(['pdf_compress', 'pdf_watermark', 'pdf_split']);
+    expect(res.actions.map((a) => a.id)).toEqual([
+      'pdf_compress',
+      'pdf_watermark',
+      'pdf_split',
+      'create_zip',
+    ]);
   });
 
-  it('routes multiple PDFs to merge, compress, and watermark', () => {
+  it('routes multiple PDFs to merge, compress, watermark, and zip', () => {
     const files = [createQueuedFile('a.pdf'), createQueuedFile('b.pdf')];
     const res = getAvailableActions(files);
     expect(res.category).toBe('multi_pdf');
-    expect(res.actions.map((a) => a.id)).toEqual(['pdf_merge', 'pdf_compress', 'pdf_watermark']);
+    expect(res.actions.map((a) => a.id)).toEqual([
+      'pdf_merge',
+      'pdf_compress',
+      'pdf_watermark',
+      'create_zip',
+    ]);
   });
 
   it('routes 1 image to include ocr_image, and >1 images without ocr_image', () => {
@@ -39,7 +49,7 @@ describe('fileRouter Smart Routing', () => {
   it('routes mixed PDF + images to merge into one PDF, and rejects video + PDF', () => {
     const mixed = getAvailableActions([createQueuedFile('a.pdf'), createQueuedFile('b.png')]);
     expect(mixed.category).toBe('mixed_pdf_images');
-    expect(mixed.actions.map((a) => a.id)).toEqual(['pdf_merge']);
+    expect(mixed.actions.map((a) => a.id)).toEqual(['pdf_merge', 'create_zip']);
 
     expect(detectFileCategory([createQueuedFile('a.pdf'), createQueuedFile('v.mp4')])).toBe(
       'unsupported',

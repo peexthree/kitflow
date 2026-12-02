@@ -48,6 +48,7 @@ function MainDropzoneApp() {
   const hydrateInitial = useAppStore((s) => s.hydrateInitial);
   const addFilePaths = useAppStore((s) => s.addFilePaths);
   const setJobProgress = useAppStore((s) => s.setJobProgress);
+  const setJobError = useAppStore((s) => s.setJobError);
   const setDownloadProgress = useAppStore((s) => s.setDownloadProgress);
   const setAlwaysOnTopLocal = useAppStore((s) => s.setAlwaysOnTopLocal);
   const setOcrResult = useAppStore((s) => s.setOcrResult);
@@ -71,12 +72,42 @@ function MainDropzoneApp() {
       ),
       listen<boolean>('always-on-top-changed', (e) => setAlwaysOnTopLocal(e.payload)),
       listen<OcrResultPayload>('ocr-result', (e) => setOcrResult(e.payload)),
+      listen<string>('ocr-error', (e) => setJobError(e.payload)),
       listen<void>('trigger-update-check', () => {
         void checkForUpdates(false).catch(() => {});
       }),
     ];
 
+    const onPaste = async (e: ClipboardEvent) => {
+      if (useAppStore.getState().jobRunning) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (!blob) continue;
+          e.preventDefault();
+          const ext = item.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+          const buf = await blob.arrayBuffer();
+          try {
+            const savedPath = await invoke<string>('save_clipboard_image', {
+              bytes: Array.from(new Uint8Array(buf)),
+              ext,
+            });
+            addFilePaths([savedPath]);
+          } catch (err) {
+            setJobError(err instanceof Error ? err.message : String(err));
+          }
+          break;
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+
     return () => {
+      window.removeEventListener('paste', onPaste);
       for (const p of unlisteners) {
         void p.then((fn) => fn());
       }
@@ -85,6 +116,7 @@ function MainDropzoneApp() {
     hydrateInitial,
     addFilePaths,
     setJobProgress,
+    setJobError,
     setDownloadProgress,
     setAlwaysOnTopLocal,
     setOcrResult,
@@ -140,7 +172,11 @@ function MainDropzoneApp() {
 
           <button
             type="button"
-            onClick={() => void invoke('start_screen_ocr')}
+            onClick={() =>
+              void invoke('start_screen_ocr').catch((err) =>
+                setJobError(err instanceof Error ? err.message : String(err)),
+              )
+            }
             title={`${t.screenOcr} (${settings.hotkey})`}
             aria-label={t.screenOcr}
             className="group rounded-md p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-cyan-300"

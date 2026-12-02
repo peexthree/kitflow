@@ -6,7 +6,7 @@ import {
   StatusSuccessIcon,
   WarningCircleIcon,
 } from './icons/KitIcons';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 
@@ -27,6 +27,15 @@ export function QueueProgress() {
 
   const t = TRANSLATIONS[lang];
   const [copiedNotice, setCopiedNotice] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   if (jobRunning) {
     const cur = jobProgress?.current ?? 0;
@@ -104,25 +113,34 @@ export function QueueProgress() {
     try {
       await invoke('copy_files_to_clipboard', { paths: jobResult.outputPaths });
       setCopiedNotice(true);
-      setTimeout(() => setCopiedNotice(false), 2200);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedNotice(false), 2200);
     } catch {
       // ignore
     }
   };
 
+  const isCancelled = jobResult.cancelled;
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="space-y-2.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs"
+      className={`space-y-2.5 rounded-2xl border p-3.5 text-xs ${
+        isCancelled
+          ? 'border-amber-500/35 bg-amber-500/10'
+          : 'border-emerald-500/35 bg-emerald-500/10'
+      }`}
     >
       <div className="flex items-start gap-2">
-        <StatusSuccessIcon size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+        {isCancelled ? (
+          <WarningCircleIcon size={16} className="mt-0.5 shrink-0 text-amber-400" />
+        ) : (
+          <StatusSuccessIcon size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+        )}
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-emerald-200">
-            {jobResult.cancelled
-              ? t.cancelling
-              : t.doneTitle(jobResult.processedCount)}
+          <p className={`font-semibold ${isCancelled ? 'text-amber-200' : 'text-emerald-200'}`}>
+            {isCancelled ? t.cancelledTitle : t.doneTitle(jobResult.processedCount)}
           </p>
           {hasOutputs && (
             <p className="mt-0.5 text-[11px] text-emerald-300/90">

@@ -155,10 +155,25 @@ export function SettingsModal() {
           <span className="text-[11px] font-medium text-zinc-400">{t.hotkeyLabel}</span>
           <input
             type="text"
+            readOnly
             value={draft.hotkey}
-            onChange={(e) => setDraft((d) => ({ ...d, hotkey: e.target.value }))}
+            onKeyDown={(e) => {
+              e.preventDefault();
+              if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+              const parts: string[] = [];
+              if (e.ctrlKey) parts.push('Ctrl');
+              if (e.altKey) parts.push('Alt');
+              if (e.shiftKey) parts.push('Shift');
+              if (e.metaKey) parts.push('Super');
+              let keyName = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+              if (e.code.startsWith('Key')) keyName = e.code.slice(3);
+              else if (e.code.startsWith('Digit')) keyName = e.code.slice(5);
+              if (parts.length === 0) return;
+              parts.push(keyName);
+              setDraft((d) => ({ ...d, hotkey: parts.join('+') }));
+            }}
             placeholder="Alt+Shift+T"
-            className="mt-1 w-full rounded-lg border border-white/10 bg-[#101319] px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-cyan-400"
+            className="mt-1 w-full cursor-pointer rounded-lg border border-white/10 bg-[#101319] px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-cyan-400"
           />
         </label>
 

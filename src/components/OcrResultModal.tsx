@@ -19,6 +19,7 @@ export function OcrResultModal() {
   const ocrCapabilities = useAppStore((s) => s.ocrCapabilities);
   const loadOcrCapabilities = useAppStore((s) => s.loadOcrCapabilities);
   const runOcrOnSingleImage = useAppStore((s) => s.runOcrOnSingleImage);
+  const rerunScreenOcr = useAppStore((s) => s.rerunScreenOcr);
   const lang = useAppStore((s) => s.settings.language);
   const t = TRANSLATIONS[lang];
 
@@ -77,16 +78,16 @@ export function OcrResultModal() {
             )}
           </div>
           <div className="flex items-center gap-1">
-            {ocrResult?.sourcePath && ocrCapabilities && ocrCapabilities.languages.length > 0 && (
+            {ocrCapabilities && ocrCapabilities.languages.length > 0 && (
               <select
-                value={ocrResult.language}
+                value={ocrResult?.language ?? 'auto'}
                 onChange={(e) => {
                   const chosen = e.target.value;
-                  if (ocrResult.sourcePath) {
-                    void runOcrOnSingleImage(
-                      ocrResult.sourcePath,
-                      chosen === 'auto' ? undefined : chosen,
-                    );
+                  const targetLang = chosen === 'auto' ? undefined : chosen;
+                  if (ocrResult?.sourcePath) {
+                    void runOcrOnSingleImage(ocrResult.sourcePath, targetLang);
+                  } else {
+                    void rerunScreenOcr(targetLang);
                   }
                 }}
                 aria-label="OCR language"

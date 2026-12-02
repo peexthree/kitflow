@@ -553,11 +553,55 @@ pub async fn run_pdf_compress(
     Ok(tracker.finish(state))
 }
 
+fn parse_page_ranges(range_str: &str, max_page: usize) -> Result<Vec<usize>, String> {
+    let mut selected = Vec::new();
+    let mut seen = HashSet::new();
+    for part in range_str.split(',') {
+        let trimmed = part.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Some((start_s, end_s)) = trimmed.split_once('-') {
+            let start: usize = start_s
+                .trim()
+                .parse()
+                .map_err(|_| format!("Неверный номер страницы: {start_s}"))?;
+            let end: usize = end_s
+                .trim()
+                .parse()
+                .map_err(|_| format!("Неверный номер страницы: {end_s}"))?;
+            if start == 0 || end == 0 || start > end || end > max_page {
+                return Err(format!("Некорректный диапазон страниц: {trimmed} (всего {max_page})"));
+            }
+            for p in start..=end {
+                if seen.insert(p) {
+                    selected.push(p);
+                }
+            }
+        } else {
+            let p: usize = trimmed
+                .parse()
+                .map_err(|_| format!("Неверный номер страницы: {trimmed}"))?;
+            if p == 0 || p > max_page {
+                return Err(format!("Страница {p} вне диапазона 1..={max_page}"));
+            }
+            if seen.insert(p) {
+                selected.push(p);
+            }
+        }
+    }
+    if selected.is_empty() {
+        return Err("Не указаны страницы для разделения".to_string());
+    }
+    Ok(selected)
+}
+
 pub async fn run_pdf_split(
     app: &AppHandle,
     state: &AppState,
     path: String,
     as_images: bool,
+    page_range: Option<String>,
     custom_output_dir: Option<String>,
 ) -> Result<JobResult, String> {
     let cancel = state.start_new_job_token();
@@ -621,23 +665,28 @@ pub async fn run_pdf_split(
         }
     } else {
         let out_dir_clone = out_dir.clone();
-        let page_nums: Vec<u32> = doc.get_pages().keys().copied().collect();
+        let all_pages: Vec<u32> = doc.get_pages().keys().copied().collect();
+        let target_indices = match page_range.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            Some(r) => parse_page_ranges(r, all_pages.len())?,
+            None => (1..=all_pages.len()).collect(),
+        };
         let split_res = tokio::task::spawn_blocking(move || -> Result<(), String> {
-            for (idx, page_num) in page_nums.iter().enumerate() {
+            for one_based in target_indices {
+                let page_num = all_pages[one_based - 1];
                 let mut single = doc.clone();
                 let to_delete: Vec<u32> = single
                     .get_pages()
                     .keys()
                     .copied()
-                    .filter(|p| p != page_num)
+                    .filter(|p| *p != page_num)
                     .collect();
                 single.delete_pages(&to_delete);
                 single.prune_objects();
                 single.compress();
-                let page_path = out_dir_clone.join(format!("page_{:03}.pdf", idx + 1));
+                let page_path = out_dir_clone.join(format!("page_{:03}.pdf", one_based));
                 single
                     .save(&page_path)
-                    .map_err(|e| format!("Ошибка сохранения страницы {}: {e}", idx + 1))?;
+                    .map_err(|e| format!("Ошибка сохранения страницы {one_based}: {e}"))?;
             }
             Ok(())
         })
@@ -995,42 +1044,75 @@ pub async fn run_pdf_watermark(
                 let font = FontRef::try_from_slice(&f_bytes)
                     .map_err(|e| format!("Ошибка загрузки шрифта: {e}"))?;
                 let mut doc = doc;
-
-                let (w, h) = (794u32, 1123u32);
-                let (rgb, alpha) = build_watermark_overlay_png_and_smask(w, h, &wm_text, &font);
-
-                let mut smask_dict = Dictionary::new();
-                smask_dict.set("Type", Object::Name(b"XObject".to_vec()));
-                smask_dict.set("Subtype", Object::Name(b"Image".to_vec()));
-                smask_dict.set("Width", w as i64);
-                smask_dict.set("Height", h as i64);
-                smask_dict.set("ColorSpace", Object::Name(b"DeviceGray".to_vec()));
-                smask_dict.set("BitsPerComponent", 8);
-                let mut smask_stream = Stream::new(smask_dict, alpha);
-                let _ = smask_stream.compress();
-                let smask_id = doc.add_object(smask_stream);
-
-                let mut img_dict = Dictionary::new();
-                img_dict.set("Type", Object::Name(b"XObject".to_vec()));
-                img_dict.set("Subtype", Object::Name(b"Image".to_vec()));
-                img_dict.set("Width", w as i64);
-                img_dict.set("Height", h as i64);
-                img_dict.set("ColorSpace", Object::Name(b"DeviceRGB".to_vec()));
-                img_dict.set("BitsPerComponent", 8);
-                img_dict.set("SMask", smask_id);
-                let mut img_stream = Stream::new(img_dict, rgb);
-                let _ = img_stream.compress();
-                let img_id = doc.add_object(img_stream);
+                let mut cached_xobj: std::collections::HashMap<(u32, u32), ObjectId> =
+                    std::collections::HashMap::new();
 
                 let page_ids: Vec<ObjectId> = doc.get_pages().into_values().collect();
                 for page_id in page_ids {
-                    let media_box = inherited_page_attribute(&doc, page_id, b"MediaBox")
+                    let box_arr = inherited_page_attribute(&doc, page_id, b"CropBox")
                         .ok()
                         .flatten()
+                        .or_else(|| {
+                            inherited_page_attribute(&doc, page_id, b"MediaBox")
+                                .ok()
+                                .flatten()
+                        })
                         .and_then(|o| o.as_array().ok().cloned())
                         .unwrap_or_else(|| vec![0.into(), 0.into(), 595.into(), 842.into()]);
-                    let page_w = media_box.get(2).and_then(|o| o.as_float().ok()).unwrap_or(595.0);
-                    let page_h = media_box.get(3).and_then(|o| o.as_float().ok()).unwrap_or(842.0);
+                    let x0 = box_arr.first().and_then(|o| o.as_float().ok()).unwrap_or(0.0);
+                    let y0 = box_arr.get(1).and_then(|o| o.as_float().ok()).unwrap_or(0.0);
+                    let x1 = box_arr.get(2).and_then(|o| o.as_float().ok()).unwrap_or(595.0);
+                    let y1 = box_arr.get(3).and_then(|o| o.as_float().ok()).unwrap_or(842.0);
+                    let page_w = (x1 - x0).abs().max(72.0);
+                    let page_h = (y1 - y0).abs().max(72.0);
+
+                    let rotate = inherited_page_attribute(&doc, page_id, b"Rotate")
+                        .ok()
+                        .flatten()
+                        .and_then(|o| o.as_i64().ok())
+                        .unwrap_or(0)
+                        .rem_euclid(360);
+
+                    // Match aspect ratio of the page so text is never stretched
+                    let is_landscape = (page_w > page_h) ^ (rotate == 90 || rotate == 270);
+                    let (w, h) = if is_landscape {
+                        (1123u32, 794u32)
+                    } else {
+                        (794u32, 1123u32)
+                    };
+
+                    let img_id = if let Some(&id) = cached_xobj.get(&(w, h)) {
+                        id
+                    } else {
+                        let (rgb, alpha) =
+                            build_watermark_overlay_png_and_smask(w, h, &wm_text, &font);
+
+                        let mut smask_dict = Dictionary::new();
+                        smask_dict.set("Type", Object::Name(b"XObject".to_vec()));
+                        smask_dict.set("Subtype", Object::Name(b"Image".to_vec()));
+                        smask_dict.set("Width", w as i64);
+                        smask_dict.set("Height", h as i64);
+                        smask_dict.set("ColorSpace", Object::Name(b"DeviceGray".to_vec()));
+                        smask_dict.set("BitsPerComponent", 8);
+                        let mut smask_stream = Stream::new(smask_dict, alpha);
+                        let _ = smask_stream.compress();
+                        let smask_id = doc.add_object(smask_stream);
+
+                        let mut img_dict = Dictionary::new();
+                        img_dict.set("Type", Object::Name(b"XObject".to_vec()));
+                        img_dict.set("Subtype", Object::Name(b"Image".to_vec()));
+                        img_dict.set("Width", w as i64);
+                        img_dict.set("Height", h as i64);
+                        img_dict.set("ColorSpace", Object::Name(b"DeviceRGB".to_vec()));
+                        img_dict.set("BitsPerComponent", 8);
+                        img_dict.set("SMask", smask_id);
+                        let mut img_stream = Stream::new(img_dict, rgb);
+                        let _ = img_stream.compress();
+                        let id = doc.add_object(img_stream);
+                        cached_xobj.insert((w, h), id);
+                        id
+                    };
+
                     let xobj_name = format!("Wm{}", img_id.0);
                     doc.add_xobject(page_id, xobj_name.as_bytes(), img_id)
                         .map_err(|e| format!("Ошибка добавления водяного знака: {e}"))?;
@@ -1046,8 +1128,8 @@ pub async fn run_pdf_watermark(
                                     0.into(),
                                     0.into(),
                                     page_h.into(),
-                                    0.into(),
-                                    0.into(),
+                                    x0.min(x1).into(),
+                                    y0.min(y1).into(),
                                 ],
                             ),
                             Operation::new("Do", vec![Object::Name(xobj_name.into_bytes())]),

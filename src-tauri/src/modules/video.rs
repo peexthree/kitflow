@@ -556,6 +556,132 @@ pub async fn run_video_to_mp4(
     Ok(tracker.finish(state))
 }
 
+pub async fn run_video_mute(
+    app: &AppHandle,
+    state: &AppState,
+    paths: Vec<String>,
+    custom_output_dir: Option<String>,
+) -> Result<JobResult, String> {
+    let ffmpeg = ffmpeg_exe_path();
+    if !ffmpeg.is_file() {
+        return Err("Движок FFmpeg не загружен".to_string());
+    }
+
+    let cancel = state.start_new_job_token();
+    let total = paths.len();
+    let mut tracker = BatchTracker::new(total);
+
+    for (idx, raw) in paths.iter().enumerate() {
+        if cancel.is_cancelled() {
+            tracker.cancelled = true;
+            break;
+        }
+        let src = Path::new(raw);
+        let name = file_name_of(src);
+        emit_job_progress(app, idx, total, &name, Some("muting"));
+        let in_bytes = file_size(src);
+
+        let out_path = match unique_output_path(src, "_mute", None, custom_output_dir.as_deref()) {
+            Ok(p) => p,
+            Err(e) => {
+                tracker.record_skip(src, e);
+                continue;
+            }
+        };
+
+        let mut cmd = hidden_tokio_command(&ffmpeg);
+        cmd.arg("-y")
+            .arg("-i")
+            .arg(src)
+            .arg("-c:v")
+            .arg("copy")
+            .arg("-an")
+            .arg(&out_path);
+
+        match run_cancellable_command(cmd, state, &cancel).await {
+            Ok((0, _, _)) if out_path.is_file() => tracker.record_success(in_bytes, &out_path),
+            Ok((_, _, stderr)) => {
+                let _ = fs::remove_file(&out_path);
+                let msg = stderr.lines().last().unwrap_or("ошибка удаления звука");
+                tracker.record_skip(src, format!("FFmpeg mute: {msg}"));
+            }
+            Err(e) => {
+                let _ = fs::remove_file(&out_path);
+                if cancel.is_cancelled() {
+                    tracker.cancelled = true;
+                    break;
+                }
+                tracker.record_skip(src, e);
+            }
+        }
+        emit_job_progress(app, idx + 1, total, &name, Some("muting"));
+    }
+
+    state.clear_job_token();
+    Ok(tracker.finish(state))
+}
+
+pub async fn run_video_trim(
+    app: &AppHandle,
+    state: &AppState,
+    path: String,
+    start_sec: String,
+    end_sec: String,
+    custom_output_dir: Option<String>,
+) -> Result<JobResult, String> {
+    let ffmpeg = ffmpeg_exe_path();
+    if !ffmpeg.is_file() {
+        return Err("Движок FFmpeg не загружен".to_string());
+    }
+
+    let start_clean = start_sec.trim().to_string();
+    let end_clean = end_sec.trim().to_string();
+    if start_clean.is_empty() && end_clean.is_empty() {
+        return Err("Укажите начало или конец обрезки".to_string());
+    }
+
+    let cancel = state.start_new_job_token();
+    let src = Path::new(&path);
+    let name = file_name_of(src);
+    let in_bytes = file_size(src);
+    let mut tracker = BatchTracker::new(1);
+
+    emit_job_progress(app, 0, 1, &name, Some("trimming"));
+
+    let out_path = unique_output_path(src, "_trim", None, custom_output_dir.as_deref())?;
+    let mut cmd = hidden_tokio_command(&ffmpeg);
+    cmd.arg("-y");
+    if !start_clean.is_empty() {
+        cmd.arg("-ss").arg(&start_clean);
+    }
+    cmd.arg("-i").arg(src);
+    if !end_clean.is_empty() {
+        cmd.arg("-to").arg(&end_clean);
+    }
+    cmd.arg("-c").arg("copy").arg("-avoid_negative_ts").arg("make_zero").arg(&out_path);
+
+    match run_cancellable_command(cmd, state, &cancel).await {
+        Ok((0, _, _)) if out_path.is_file() => tracker.record_success(in_bytes, &out_path),
+        Ok((_, _, stderr)) => {
+            let _ = fs::remove_file(&out_path);
+            let msg = stderr.lines().last().unwrap_or("ошибка обрезки видео");
+            tracker.record_skip(src, format!("FFmpeg trim: {msg}"));
+        }
+        Err(e) => {
+            let _ = fs::remove_file(&out_path);
+            if cancel.is_cancelled() {
+                tracker.cancelled = true;
+            } else {
+                tracker.record_skip(src, e);
+            }
+        }
+    }
+
+    emit_job_progress(app, 1, 1, &name, Some("trimming"));
+    state.clear_job_token();
+    Ok(tracker.finish(state))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -199,6 +199,7 @@ pub async fn run_convert_images(
     paths: Vec<String>,
     format: String,
     quality: u8,
+    max_dim: Option<u32>,
     custom_output_dir: Option<String>,
 ) -> Result<JobResult, String> {
     let cancel = state.start_new_job_token();
@@ -248,8 +249,15 @@ pub async fn run_convert_images(
             }
         };
 
-        // For lossy WebP with quality < 100 when ffmpeg is available, ffmpeg gives real lossy WebP compression
-        let used_ffmpeg_webp = if target_ext == "webp" && quality < 100 && ffmpeg_exe_path().is_file() {
+        // For lossy WebP with quality < 100 when ffmpeg is available and no resize/orientation needed,
+        // ffmpeg gives direct lossy WebP compression; otherwise decode + orient + resize first.
+        let needs_resize = max_dim.is_some_and(|d| d > 0);
+        let used_ffmpeg_webp = if target_ext == "webp"
+            && quality < 100
+            && !needs_resize
+            && !has_non_default_orientation(src)
+            && ffmpeg_exe_path().is_file()
+        {
             let mut cmd = hidden_tokio_command(&ffmpeg_exe_path());
             cmd.arg("-y")
                 .arg("-i")
@@ -277,7 +285,47 @@ pub async fn run_convert_images(
         }
 
         match load_image_any(src, state, &cancel).await {
-            Ok(img) => {
+            Ok(mut img) => {
+                if let Some(limit) = max_dim.filter(|&d| d > 0) {
+                    let (w, h) = (img.width(), img.height());
+                    if w > limit || h > limit {
+                        img = img.resize(limit, limit, image::imageops::FilterType::Lanczos3);
+                    }
+                }
+
+                // If target is lossy WebP and ffmpeg is available, encode via temp PNG for real lossy WebP
+                let mut encoded_via_ffmpeg = false;
+                if target_ext == "webp" && quality < 100 && ffmpeg_exe_path().is_file() {
+                    if let Ok(tmp) = TempDirGuard::new("webp_enc") {
+                        let tmp_png = tmp.path.join("src.png");
+                        let img_for_png = img.clone();
+                        let tp = tmp_png.clone();
+                        if tokio::task::spawn_blocking(move || encode_image_to_file(&img_for_png, &tp, "png", 100))
+                            .await
+                            .is_ok_and(|r| r.is_ok())
+                        {
+                            let mut cmd = hidden_tokio_command(&ffmpeg_exe_path());
+                            cmd.arg("-y")
+                                .arg("-i")
+                                .arg(&tmp_png)
+                                .arg("-q:v")
+                                .arg(quality.clamp(1, 100).to_string())
+                                .arg(&out_path);
+                            if let Ok((0, _, _)) = run_cancellable_command(cmd, state, &cancel).await {
+                                if out_path.is_file() {
+                                    encoded_via_ffmpeg = true;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if encoded_via_ffmpeg {
+                    tracker.record_success(in_bytes, &out_path);
+                    emit_job_progress(app, idx + 1, total, &name, Some("converting"));
+                    continue;
+                }
+
                 let op = out_path.clone();
                 let fmt = target_ext.to_string();
                 let res = tokio::task::spawn_blocking(move || encode_image_to_file(&img, &op, &fmt, quality))
@@ -470,7 +518,12 @@ pub async fn run_strip_exif(
             continue;
         }
 
-        let out_path = match unique_output_path(src, "_clean", None, custom_output_dir.as_deref()) {
+        let out_ext: Option<&str> = match ext.as_str() {
+            "jpg" | "jpeg" | "png" | "webp" => None,
+            _ => Some("png"),
+        };
+
+        let out_path = match unique_output_path(src, "_clean", out_ext, custom_output_dir.as_deref()) {
             Ok(p) => p,
             Err(e) => {
                 tracker.record_skip(src, e);
@@ -531,6 +584,131 @@ pub async fn run_strip_exif(
             }
         }
         emit_job_progress(app, idx + 1, total, &name, Some("stripping"));
+    }
+
+    state.clear_job_token();
+    Ok(tracker.finish(state))
+}
+
+pub async fn run_create_zip(
+    app: &AppHandle,
+    state: &AppState,
+    paths: Vec<String>,
+    custom_output_dir: Option<String>,
+) -> Result<JobResult, String> {
+    if paths.is_empty() {
+        return Err("Список файлов пуст".to_string());
+    }
+
+    let cancel = state.start_new_job_token();
+    let total = paths.len();
+    let mut tracker = BatchTracker::new(total);
+
+    let first = Path::new(&paths[0]);
+    let out_path = match unique_output_path(first, "_archive", Some("zip"), custom_output_dir.as_deref()) {
+        Ok(p) => p,
+        Err(e) => {
+            state.clear_job_token();
+            return Err(e);
+        }
+    };
+
+    let out_clone = out_path.clone();
+    let app_clone = app.clone();
+    let cancel_clone = cancel.clone();
+
+    let zip_res = tokio::task::spawn_blocking(move || -> Result<(u64, Vec<(String, String)>, bool), String> {
+        let file = File::create(&out_clone).map_err(|e| format!("Не удалось создать ZIP: {e}"))?;
+        let mut zip = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated)
+            .compression_level(Some(6));
+
+        let mut total_in = 0u64;
+        let mut skipped = Vec::new();
+        let mut used_names = std::collections::HashSet::<String>::new();
+        let mut cancelled = false;
+
+        for (idx, raw) in paths.iter().enumerate() {
+            if cancel_clone.is_cancelled() {
+                cancelled = true;
+                break;
+            }
+            let src = Path::new(raw);
+            let base_name = file_name_of(src);
+            emit_job_progress(&app_clone, idx, total, &base_name, Some("zipping"));
+
+            if !src.is_file() {
+                skipped.push((raw.clone(), "Файл не найден".to_string()));
+                continue;
+            }
+
+            let entry_name = if used_names.insert(base_name.clone()) {
+                base_name.clone()
+            } else {
+                let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("file");
+                let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("");
+                let mut candidate = base_name.clone();
+                for n in 1..1000 {
+                    candidate = if ext.is_empty() {
+                        format!("{stem}_{n}")
+                    } else {
+                        format!("{stem}_{n}.{ext}")
+                    };
+                    if used_names.insert(candidate.clone()) {
+                        break;
+                    }
+                }
+                candidate
+            };
+
+            let sz = file_size(src);
+            match File::open(src) {
+                Ok(mut f) => {
+                    if let Err(e) = zip.start_file(&entry_name, options) {
+                        skipped.push((raw.clone(), format!("Ошибка записи в ZIP: {e}")));
+                        continue;
+                    }
+                    if let Err(e) = std::io::copy(&mut f, &mut zip) {
+                        skipped.push((raw.clone(), format!("Ошибка копирования в ZIP: {e}")));
+                        continue;
+                    }
+                    total_in = total_in.saturating_add(sz);
+                }
+                Err(e) => skipped.push((raw.clone(), format!("Не удалось открыть файл: {e}"))),
+            }
+            emit_job_progress(&app_clone, idx + 1, total, &base_name, Some("zipping"));
+        }
+
+        if cancelled {
+            return Ok((0, skipped, true));
+        }
+
+        zip.finish().map_err(|e| format!("Ошибка финализации ZIP: {e}"))?;
+        Ok((total_in, skipped, false))
+    })
+    .await
+    .map_err(|e| format!("Ошибка потока архивации: {e}"))?;
+
+    match zip_res {
+        Ok((in_bytes, skipped, cancelled)) => {
+            for (p, reason) in skipped {
+                tracker.record_skip(Path::new(&p), reason);
+            }
+            if cancelled {
+                let _ = fs::remove_file(&out_path);
+                tracker.cancelled = true;
+            } else if in_bytes > 0 {
+                tracker.record_success(in_bytes, &out_path);
+            } else {
+                let _ = fs::remove_file(&out_path);
+            }
+        }
+        Err(e) => {
+            let _ = fs::remove_file(&out_path);
+            state.clear_job_token();
+            return Err(e);
+        }
     }
 
     state.clear_job_token();

@@ -332,7 +332,7 @@ pub async fn run_bg_remove(
         };
 
         let out_clone = out_path.clone();
-        let (sess_back, res) = tokio::task::spawn_blocking(move || {
+        let (sess_back, res) = match tokio::task::spawn_blocking(move || {
             let outcome: Result<(), String> = (|| {
                 let mask = infer_alpha_mask(&mut session, &img)?;
                 let file = File::create(&out_clone)
@@ -353,7 +353,13 @@ pub async fn run_bg_remove(
             (session, outcome)
         })
         .await
-        .map_err(|e| format!("Ошибка потока инференса: {e}"))?;
+        {
+            Ok(pair) => pair,
+            Err(e) => {
+                state.clear_job_token();
+                return Err(format!("Ошибка потока инференса: {e}"));
+            }
+        };
 
         session = sess_back;
 
@@ -365,6 +371,10 @@ pub async fn run_bg_remove(
             }
         }
         emit_job_progress(app, idx + 1, total, &name, Some("bg_remove"));
+    }
+
+    if let Ok(mut guard) = ISNET_SESSION.get_or_init(|| Mutex::new(None)).lock() {
+        *guard = Some((session, use_directml));
     }
 
     state.clear_job_token();

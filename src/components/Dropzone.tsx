@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import {
@@ -60,8 +61,11 @@ export function Dropzone() {
           setIsDragHover(false);
         } else if (event.payload.type === 'drop') {
           setIsDragHover(false);
-          if (!useAppStore.getState().jobRunning && event.payload.paths.length > 0) {
-            addFilePaths(event.payload.paths);
+          const droppedPaths = event.payload.paths;
+          if (!useAppStore.getState().jobRunning && droppedPaths.length > 0) {
+            void invoke<string[]>('expand_dropped_paths', { paths: droppedPaths })
+              .then((expanded) => addFilePaths(expanded.length > 0 ? expanded : droppedPaths))
+              .catch(() => addFilePaths(droppedPaths));
           }
         }
       })
@@ -264,6 +268,7 @@ export function Dropzone() {
         </div>
         <p className="text-sm font-medium text-zinc-100">{t.dropHere}</p>
         <p className="mt-1 text-xs text-zinc-400">{t.dropHint}</p>
+        <p className="mt-1 text-[10px] text-zinc-500">{t.pasteHint}</p>
         <button
           type="button"
           onClick={handleBrowse}
